@@ -1,0 +1,274 @@
+"""Strict, side-effect-free loader and dependency scheduler for install catalogs."""
+
+from __future__ import annotations
+
+import re
+import tomllib
+from dataclasses import dataclass, replace
+from graphlib import CycleError, TopologicalSorter
+from pathlib import Path
+from typing import Any
+
+
+TARGETS = ("macos", "debian", "ubuntu", "termux", "fedora", "arch")
+
+
+class CatalogError(ValueError):
+    """The install catalog is invalid or cannot be planned for a target."""
+
+
+@dataclass(frozen=True)
+class Node:
+    id: str
+    via: str
+    fields: dict[str, Any]
+    needs: tuple[str, ...]
+
+
+def normalize_arch(value: str) -> str:
+    return {"aarch64": "arm64", "amd64": "x86_64"}.get(value, value)
+
+
+_ID = r"[A-Za-z0-9][A-Za-z0-9_.-]*"
+_EXECUTABLE = r"[A-Za-z0-9][A-Za-z0-9._+-]*"
+_NATIVE_NAME = r"[A-Za-z0-9][A-Za-z0-9+._:-]*"
+_BREW_NAME = r"[A-Za-z0-9][A-Za-z0-9._+@-]*(?:/[A-Za-z0-9][A-Za-z0-9._+@-]*){0,2}"
+_TAP = r"[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*"
+_NPM_SPEC = r"(?:@[a-zA-Z0-9][a-zA-Z0-9._-]*/)?[a-zA-Z0-9][a-zA-Z0-9._-]*(?:@[a-zA-Z0-9][a-zA-Z0-9._+-]*)?"
+_SELECTORS = {"on", "arch", "container", "needs"}
+_NATIVE = {"apt", "pkg", "dnf", "pacman"}
+_PROVIDER_FIELDS = {
+    **{via: {"package"} for via in _NATIVE},
+    "brew": {"formula", "cask", "tap", "url", "trusted"},
+    "uv": {"package", "python", "executable"},
+    "bun": {"package", "executable"},
+    "npm": {"package", "executable"},
+    "shell-script": {"file", "function"},
+    "system": {"executable"},
+}
+
+
+def _text(value: Any, where: str, pattern: str | None = None) -> str:
+    if (
+        not isinstance(value, str)
+        or not value.strip()
+        or not value.isprintable()
+        or (pattern is not None and not re.fullmatch(pattern, value))
+    ):
+        raise CatalogError(f"{where}: invalid value {value!r}")
+    return value
+
+
+def _list(value: Any, where: str, choices: set[str] | None = None) -> tuple[str, ...]:
+    if not isinstance(value, list) or not value:
+        raise CatalogError(f"{where}: expected a non-empty array of strings")
+    items = tuple(_text(item, where) for item in value)
+    if len(set(items)) != len(items):
+        raise CatalogError(f"{where}: duplicate values")
+    if choices is not None and (unknown := set(items) - choices):
+        raise CatalogError(f"{where}: unknown value(s): {', '.join(sorted(unknown))}")
+    return items
+
+
+def _bool(spec: dict[str, Any], key: str, where: str) -> bool:
+    if type(spec[key]) is not bool:
+        raise CatalogError(f"{where}.{key}: expected a boolean")
+    return spec[key]
+
+
+def _read_manifest(root: Path, filename: str, section: str) -> dict[str, list[Any]]:
+    path = root / filename
+    try:
+        with path.open("rb") as stream:
+            data = tomllib.load(stream)
+    except (OSError, ValueError) as error:
+        raise CatalogError(f"{path}: {error}") from error
+    entries = data.get(section)
+    if data.keys() != {section} or not isinstance(entries, dict) or not entries:
+        raise CatalogError(f"{path}: expected only a non-empty [{section}] table")
+    for package_id, variants in entries.items():
+        _text(package_id, f"{section} ID", _ID)
+        if not isinstance(variants, list) or not variants:
+            raise CatalogError(
+                f"{section}.{package_id}: expected a non-empty array of variants"
+            )
+    return entries
+
+
+def _bash_fields(root: Path, spec: dict[str, Any], where: str) -> dict[str, str]:
+    path = _text(spec.get("file"), f"{where}.file")
+    relative = Path(path)
+    if relative.is_absolute() or ".." in relative.parts:
+        raise CatalogError(f"{where}.file: expected a repository-relative path")
+    try:
+        resolved = (root / relative).resolve(strict=True)
+    except (OSError, RuntimeError) as error:
+        raise CatalogError(f"{where}.file: cannot resolve {path!r}") from error
+    if not resolved.is_relative_to(root) or not resolved.is_file():
+        raise CatalogError(f"{where}.file: not a file inside the checkout: {path!r}")
+    function = _text(
+        spec.get("function"), f"{where}.function", r"[A-Za-z_][A-Za-z0-9_]*"
+    )
+    return {"file": path, "function": function}
+
+
+def _installer_fields(
+    via: str, root: Path, spec: dict[str, Any], where: str
+) -> dict[str, Any]:
+    if via in {"shell-script", "bash-step"}:
+        return _bash_fields(root, spec, where)
+    fields: dict[str, Any] = {}
+    if via == "brew":
+        names = spec.keys() & {"formula", "cask", "tap"}
+        if len(names) != 1:
+            raise CatalogError(
+                f"{where}: Brew requires exactly one of formula, cask, or tap"
+            )
+        (kind,) = names
+        fields[kind] = _text(
+            spec[kind], f"{where}.{kind}", _TAP if kind == "tap" else _BREW_NAME
+        )
+        if kind != "tap" and spec.keys() & {"url", "trusted"}:
+            raise CatalogError(f"{where}: only a Brew tap can have url or trusted")
+        if "url" in spec:
+            fields["url"] = _text(spec["url"], f"{where}.url", r"https://[^\s]+")
+        if "trusted" in spec:
+            fields["trusted"] = _bool(spec, "trusted", where)
+        return fields
+    if via == "system" or "executable" in spec:
+        fields["executable"] = _text(
+            spec.get("executable"), f"{where}.executable", _EXECUTABLE
+        )
+    if via != "system":
+        pattern = (
+            _NATIVE_NAME
+            if via in _NATIVE
+            else r"[A-Za-z0-9][^\s]*"
+            if via == "uv"
+            else _NPM_SPEC
+        )
+        package = _text(spec.get("package"), f"{where}.package", pattern)
+        if via in _NATIVE and package.endswith("-"):
+            raise CatalogError(
+                f"{where}.package: trailing '-' is not an install request"
+            )
+        fields["package"] = package
+    if "python" in spec:
+        fields["python"] = _text(
+            spec["python"], f"{where}.python", r"[0-9]+(?:\.[0-9]+)*"
+        )
+    return fields
+
+
+def _select(
+    root: Path,
+    packages: dict[str, list[Any]],
+    steps: dict[str, list[Any]],
+    target: str,
+    arch: str,
+    container: bool,
+) -> dict[str, Node]:
+    if duplicates := packages.keys() & steps.keys():
+        raise CatalogError(
+            f"IDs used by both packages and steps: {', '.join(sorted(duplicates))}"
+        )
+    all_ids = packages.keys() | steps.keys()
+    selected: dict[str, Node] = {}
+    after_packages: set[str] = set()
+    facts = f"target={target}, arch={arch}, container={container}"
+    for section, entries in (("packages", packages), ("steps", steps)):
+        is_step = section == "steps"
+        for node_id, variants in entries.items():
+            for index, spec in enumerate(variants, start=1):
+                where = f"{section}.{node_id} variant {index}"
+                if not isinstance(spec, dict):
+                    raise CatalogError(f"{where}: expected a table")
+                if is_step:
+                    via = "bash-step"
+                    allowed = _SELECTORS | {"file", "function", "after_packages"}
+                else:
+                    via = _text(spec.get("via"), f"{where}.via")
+                    if via not in _PROVIDER_FIELDS:
+                        raise CatalogError(f"{where}: unknown provider {via!r}")
+                    allowed = _SELECTORS | {"via"} | _PROVIDER_FIELDS[via]
+                if unknown := spec.keys() - allowed:
+                    raise CatalogError(
+                        f"{where}: unknown fields: {', '.join(sorted(unknown))}"
+                    )
+                targets = _list(spec.get("on"), f"{where}.on", set(TARGETS))
+                arches = (
+                    _list(spec["arch"], f"{where}.arch", {"arm64", "x86_64"})
+                    if "arch" in spec
+                    else None
+                )
+                scope = _bool(spec, "container", where) if "container" in spec else None
+                after = "after_packages" in spec and _bool(
+                    spec, "after_packages", where
+                )
+                needs = (
+                    _list(spec["needs"], f"{where}.needs", all_ids)
+                    if "needs" in spec
+                    else ()
+                )
+                fields = _installer_fields(via, root, spec, where)
+                if (
+                    target not in targets
+                    or (arches and arch not in arches)
+                    or (scope is not None and scope != container)
+                ):
+                    continue
+                if node_id in selected:
+                    raise CatalogError(
+                        f"{where}: multiple variants selected for {facts}"
+                    )
+                selected[node_id] = Node(node_id, via, fields, needs)
+                if after:
+                    after_packages.add(node_id)
+
+    package_ids = sorted(packages.keys() & selected.keys())
+    for node_id, node in selected.items():
+        if missing := set(node.needs) - selected.keys():
+            raise CatalogError(
+                f"{node_id}: dependencies not selected for {facts}: {', '.join(sorted(missing))}"
+            )
+        if node_id in after_packages:
+            selected[node_id] = replace(
+                node, needs=tuple(dict.fromkeys((*node.needs, *package_ids)))
+            )
+    return selected
+
+
+def _ready_order(node: Node) -> tuple[int, str, int, str]:
+    priority = {"system": 0, "brew": 1, "shell-script": 3, "bash-step": 4}.get(
+        node.via, 2
+    )
+    # Adjacent ready nodes of the same native provider can share a transaction.
+    brew_kind = 0 if "tap" in node.fields else 1 if "formula" in node.fields else 2
+    return priority, node.via, brew_kind, node.id
+
+
+def load_plan(root: Path, target: str, arch: str, container: bool) -> list[Node]:
+    """Validate both manifests and return a stable topological order for this host."""
+    if target not in TARGETS:
+        raise CatalogError(f"unsupported target {target!r}")
+    root = root.resolve()
+    arch = normalize_arch(_text(arch, "architecture", _ID))
+    packages = _read_manifest(root, "packages.toml", "packages")
+    steps = _read_manifest(root, "scripts/install/configure.toml", "steps")
+    selected = _select(root, packages, steps, target, arch, container)
+    graph = TopologicalSorter(
+        {node_id: selected[node_id].needs for node_id in sorted(selected)}
+    )
+    try:
+        graph.prepare()
+    except CycleError as error:
+        raise CatalogError(f"dependency cycle: {' -> '.join(error.args[1])}") from error
+
+    plan: list[Node] = []
+    while graph.is_active():
+        ready = sorted(
+            graph.get_ready(), key=lambda node_id: _ready_order(selected[node_id])
+        )
+        plan.extend(selected[node_id] for node_id in ready)
+        graph.done(*ready)
+    return plan
