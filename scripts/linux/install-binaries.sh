@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# install-binaries.sh - Install tools not available via apt
-# These require manual binary downloads, install scripts, or post-apt tooling
+# Source-only Linux package installation functions for packages.toml.
 set -euo pipefail
-
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
 # === Helper functions ===
 log_info() { echo "ℹ️  $*"; }
@@ -22,10 +19,9 @@ run_privileged() {
 }
 
 get_arch() {
-  local arch
-  arch="$(uname -m)"
+  local arch="${DOTFILES_ARCH:-$(uname -m)}"
   case "$arch" in
-  x86_64) echo "x86_64" ;;
+  x86_64 | amd64) echo "x86_64" ;;
   aarch64 | arm64) echo "aarch64" ;;
   *) echo "$arch" ;;
   esac
@@ -38,7 +34,10 @@ get_arch_deb() {
 }
 
 is_inside_container() {
-  [[ -f /.dockerenv ]] || [[ -n "${container:-}" ]] || grep -q docker /proc/1/cgroup 2>/dev/null
+  [[ "${DOTFILES_CONTAINER:-0}" == "1" ]] ||
+    [[ -f /.dockerenv ]] ||
+    [[ -n "${container:-}" ]] ||
+    grep -q docker /proc/1/cgroup 2>/dev/null
 }
 
 # Fetch latest GitHub release version with rate limit detection
@@ -241,9 +240,8 @@ install_bun() {
     return 0
   fi
   log_info "Installing bun..."
+  export BUN_INSTALL="${BUN_INSTALL:-$HOME/.bun}"
   curl -fsSL https://bun.sh/install | bash
-  # Source for this session
-  export BUN_INSTALL="$HOME/.bun"
   export PATH="$BUN_INSTALL/bin:$PATH"
   log_ok "bun installed"
 }
@@ -298,14 +296,22 @@ install_aws_cli() {
 }
 
 install_cargo() {
-  if command_exists cargo; then
-    log_skip "cargo already installed ($(cargo --version))"
-    return 0
+  local cargo_bin="$HOME/.cargo/bin"
+  local local_bin="$HOME/.local/bin"
+  if ! command_exists cargo; then
+    log_info "Installing rustup/cargo..."
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
   fi
-  log_info "Installing rustup/cargo..."
-  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
-  export PATH="$HOME/.cargo/bin:$PATH"
-  log_ok "cargo installed"
+
+  # Expose rustup proxies through the executor's stable ~/.local/bin PATH.
+  mkdir -p "$local_bin"
+  local command
+  for command in cargo rustc rustup; do
+    if [[ -x "$cargo_bin/$command" ]]; then
+      ln -sf "$cargo_bin/$command" "$local_bin/$command"
+    fi
+  done
+  command_exists cargo
 }
 
 install_glow() {
@@ -352,7 +358,7 @@ install_dua() {
   arch=$(get_arch)
 
   curl -LSfs https://raw.githubusercontent.com/Byron/dua-cli/master/ci/install.sh |
-    sh -s -- --git Byron/dua-cli --target "${arch}-unknown-linux-musl" --crate dua --tag "v${version}"
+    sh -s -- --git Byron/dua-cli --target "${arch}-unknown-linux-musl" --crate dua --tag "v${version}" --to "$HOME/.local/bin"
   log_ok "dua installed"
 }
 
@@ -384,71 +390,14 @@ install_tlrc() {
     log_ok "tlrc installed to $bindir/tldr"
   else
     log_info "Installing tlrc via cargo (no ARM64 prebuilt available)..."
-    install_cargo
-    cargo install tlrc
+    cargo install --root "$HOME/.local" tlrc
     log_ok "tlrc installed via cargo"
   fi
 }
 
-install_thefuck() {
-  if command_exists thefuck; then
-    log_skip "thefuck already installed"
-    return 0
-  fi
-  if ! command_exists uv; then
-    log_warn "uv not found, skipping thefuck installation"
-    return 1
-  fi
 
-  log_info "Installing thefuck via uv (with Python 3.11)..."
-  uv tool install --python 3.11 thefuck
-  log_ok "thefuck installed"
-}
 
-install_ruff() {
-  if command_exists ruff; then
-    log_skip "ruff already installed ($(ruff --version))"
-    return 0
-  fi
-  if ! command_exists uv; then
-    log_warn "uv not found, skipping ruff installation"
-    return 1
-  fi
 
-  log_info "Installing ruff via uv..."
-  uv tool install ruff
-  log_ok "ruff installed"
-}
-
-install_ty() {
-  if command_exists ty; then
-    log_skip "ty already installed ($(ty --version))"
-    return 0
-  fi
-  if ! command_exists uv; then
-    log_warn "uv not found, skipping ty installation"
-    return 1
-  fi
-
-  log_info "Installing ty via uv..."
-  uv tool install ty
-  log_ok "ty installed"
-}
-
-install_yt_dlp() {
-  if command_exists yt-dlp; then
-    log_skip "yt-dlp already installed ($(yt-dlp --version))"
-    return 0
-  fi
-  if ! command_exists uv; then
-    log_warn "uv not found, skipping yt-dlp installation"
-    return 1
-  fi
-
-  log_info "Installing yt-dlp via uv..."
-  uv tool install yt-dlp
-  log_ok "yt-dlp installed"
-}
 
 install_emojify() {
   if command_exists emojify; then
@@ -464,61 +413,9 @@ install_emojify() {
 }
 
 
-install_sentry_cli() {
-  if command_exists sentry-cli; then
-    log_skip "sentry-cli already installed"
-    return 0
-  fi
-  if ! command_exists bun; then
-    log_warn "bun not found, skipping sentry-cli installation"
-    return 1
-  fi
 
-  log_info "Installing sentry-cli via bun..."
-  bun install -g @sentry/cli
-  log_ok "sentry-cli installed"
-}
 
-install_bash_language_server() {
-  if command_exists bash-language-server; then
-    log_skip "bash-language-server already installed"
-    return 0
-  fi
-  if ! command_exists bun; then
-    log_warn "bun not found, skipping bash-language-server installation"
-    return 1
-  fi
 
-  log_info "Installing bash-language-server via bun..."
-  bun install -g bash-language-server
-  log_ok "bash-language-server installed"
-}
-
-install_yaml_language_server() {
-  if command_exists yaml-language-server; then
-    log_skip "yaml-language-server already installed"
-    return 0
-  fi
-  if ! command_exists bun; then
-    log_warn "bun not found, skipping yaml-language-server installation"
-    return 1
-  fi
-
-  log_info "Installing yaml-language-server via bun..."
-  bun install -g yaml-language-server
-  log_ok "yaml-language-server installed"
-}
-
-install_typescript_lsp() {
-  if ! command_exists bun; then
-    log_warn "bun not found, skipping TypeScript native LSP installation"
-    return 1
-  fi
-
-  log_info "Installing latest TypeScript native LSP..."
-  bun install -g typescript@latest
-  log_ok "TypeScript native LSP installed"
-}
 
 
 
@@ -562,28 +459,6 @@ install_lazydocker() {
   log_ok "lazydocker installed to $bindir/lazydocker"
 }
 
-install_lazyvim() {
-  local nvim_config="$HOME/.config/nvim"
-  if [[ -d "$nvim_config" ]] && [[ -f "$nvim_config/lazy-lock.json" || -f "$nvim_config/lazyvim.json" ]]; then
-    log_skip "LazyVim config already exists"
-    return 0
-  fi
-
-  # Only install if neovim is available
-  if ! command_exists nvim; then
-    log_warn "neovim not found, skipping LazyVim"
-    return 1
-  fi
-
-  log_info "Installing LazyVim starter config..."
-  # Backup existing config if any
-  if [[ -d "$nvim_config" ]]; then
-    mv "$nvim_config" "$nvim_config.bak.$(date +%s)"
-  fi
-  git clone https://github.com/LazyVim/starter "$nvim_config"
-  rm -rf "$nvim_config/.git"
-  log_ok "LazyVim installed"
-}
 
 install_fzf() {
   local fzf_dir="$HOME/.fzf"
@@ -610,60 +485,3 @@ install_starship() {
   curl -sS https://starship.rs/install.sh | sh -s -- -y -b "$HOME/.local/bin"
   log_ok "starship installed"
 }
-
-# === Main ===
-
-main() {
-  echo "========================================"
-  echo "  Installing binary tools for Linux"
-  echo "========================================"
-  echo ""
-
-  # Ensure ~/.local/bin exists and is in PATH
-  mkdir -p "$HOME/.local/bin"
-  export PATH="$HOME/.local/bin:$PATH"
-
-  # Order matters: uv, Node.js, and bun are needed for later tools
-  install_neovim
-  install_tmux
-  install_uv
-  install_node
-  install_bun
-  install_gh
-  install_aws_cli
-
-  # Tools with prebuilt binaries and release packages
-  install_bat
-  install_glow
-  install_dua
-  install_tlrc # installs cargo on ARM64 only (no prebuilt available)
-  install_lazydocker
-  install_fzf
-  install_starship
-
-  # Tools that depend on uv/bun
-  install_thefuck
-  install_ruff
-  install_ty
-  install_yt_dlp
-  install_emojify
-  install_sentry_cli
-  install_bash_language_server
-  install_yaml_language_server
-  install_typescript_lsp
-
-  # Optional: LazyVim (only if nvim config doesn't exist)
-  # Uncomment if you want LazyVim on fresh installs:
-  # install_lazyvim
-
-  echo ""
-  echo "========================================"
-  echo "  Binary tools installation complete!"
-  echo "========================================"
-  echo ""
-  echo "🔧 Make sure ~/.local/bin is in your PATH"
-  echo "   Add to your shell config:"
-  echo '   export PATH="$HOME/.local/bin:$PATH"'
-}
-
-main "$@"

@@ -5,9 +5,11 @@ Personal dotfiles for macOS, Linux, and Termux using GNU Stow for symlink manage
 ## Quick Reference
 
 ```bash
-# Bootstrap (detects OS automatically: mac, linux, termux)
+# Bootstrap (detects macOS, native Termux or a supported Linux distribution)
 ./install.sh                            # Full setup (packages + stow)
 ./install.sh --force                    # Remove conflicting targets before Stow
+./install.sh --plan                     # Show the selected dependency order without applying
+./install.sh --plan --target arch --arch x86_64 --container
 
 # Verification (NO AUTOMATED TESTS)
 bash -n script.sh                       # Syntax check bash
@@ -23,13 +25,11 @@ podman run -it -v ./:/root/dotfiles:ro python:3.13-slim bash
 
 ```
 dotfiles/
-├── install.sh             # Entry point (detects OS, installs packages, runs stow)
-├── Brewfile               # macOS packages (Homebrew)
-├── Aptfile                # Linux packages (apt via aptfile)
-├── TermuxPkgfile          # Termux packages (pkg)
+├── install.sh             # Detects the flavor, bootstraps Python if needed, runs the plan
+├── packages.toml          # Logical packages and typed per-flavor installers
 ├── scripts/
-│   ├── linux/install-binaries.sh   # Tools not in apt (neovim, fzf, bun, uv)
-│   ├── termux/install-packages.sh  # Termux pkg installer
+│   ├── install/                   # Planner, providers and declarative Bash configuration steps
+│   ├── linux/install-binaries.sh  # Source-only vendor installer functions for apt-based Linux
 │   ├── macos/macos-defaults.sh     # macOS system preferences
 │   └── tailscale-et.sh             # Tailscale + ET setup (mac/linux only)
 ├── shims/                 # OS-specific binary wrappers
@@ -43,8 +43,8 @@ dotfiles/
 ├── git/                   # .gitconfig + .gitconfig.macos
 ├── omniwm/                # OmniWM + Hammerspoon config (macOS only)
 ├── ghostty/               # Ghostty config and light/dark themes
-├── keycastr/              # Not stowed; io.github.keycastr.plist written key by key by apply_keycastr_settings in install.sh, right after brew bundle
-└── tern/                  # Not stowed; applied by apply_tern_settings in install.sh (mac/linux, only with `tern` on PATH)
+├── keycastr/              # Not stowed; defaults applied by the macOS configuration step
+└── tern/                  # Not stowed; configured on macOS/Linux when `tern` is on PATH
     ├── settings.json      # Keys merged into <tern config dir>/settings.json
     └── themes/*.css       # CSS themes (@import the omp dotfiles-* themes) symlinked into <tern config dir>/themes/
 ```
@@ -69,12 +69,7 @@ install_tool() {
   log_info "Installing tool..." && log_ok "tool installed"
 }
 
-# Available helpers in install.sh / install-binaries.sh:
-# - run_privileged: sudo wrapper (skips sudo if root)
-# - detect_os: returns "mac", "linux", or "termux"
-# - is_inside_container: true if in docker/podman
-# - get_arch: returns "x86_64" or "aarch64"
-# - get_github_release_version "owner/repo": fetches latest version
+# Linux vendor installer helpers are in scripts/linux/install-binaries.sh.
 ```
 
 **Quoting:** Always `"$var"`, `"$@"`. Use `${var:-default}` for defaults.
@@ -99,8 +94,8 @@ drops Homebrew behind `/usr/bin`. Re-sourcing `~/.zsh/path-macos.zsh` from
 bash 5; the `emojify` git pager does not run under Apple's 3.2. The module is
 idempotent: `typeset -U path PATH` makes the re-source a reorder.
 
-**Login shell (macOS):** `/opt/homebrew/bin/zsh`, registered in `/etc/shells` and
-applied by `set_macos_default_shell` in `install.sh` (needs sudo). `~/.zcompdump` is
+**Login shell (macOS):** Homebrew's `bin/zsh` (`/opt/homebrew/bin/zsh` on Apple Silicon), registered in `/etc/shells` and
+applied by the `set-macos-default-shell` step (needs sudo). `~/.zcompdump` is
 keyed by `$ZSH_VERSION` because `compinit -C` skips its own version check and would
 otherwise load a dump written by the other zsh.
 
@@ -126,10 +121,12 @@ termux/.termux/colors.properties → ~/.termux/colors.properties
 | OS | Package Manager | Binary Names | Notes |
 |----|-----------------|--------------|-------|
 | macOS | Homebrew | upstream | Uses podman (docker shim provided) |
-| Linux | apt + aptfile | bat, fdfind | Bat comes from GitHub release .deb; shims wrap remaining name mismatches |
+| Debian / Ubuntu | APT | bat, fdfind | Bat comes from a GitHub release .deb; shims wrap remaining name mismatches |
+| Fedora / Arch | DNF / pacman | upstream | Explicit native catalog variants; not equivalent to the Debian vendor inventory |
 | Termux | pkg | upstream | No sudo, no systemd, skips tailscale-et.sh |
 
-**Termux detection must happen BEFORE Linux** in `detect_os()` because `uname -s` returns "Linux" on both.
+`detect_target` checks native Termux markers before `uname`; on Linux it uses
+the distribution's `ID` from `os-release`. An unknown ID does not fall through to APT.
 
 ## Android file actions in Termux
 
@@ -185,6 +182,8 @@ under `~/.hammerspoon`, and OmniWM files from `omniwm/.config/omniwm` under
 saving, so UI edits intentionally update the repository file.
 Before linking, compare any existing regular config files at either target with
 the repository versions and back them up. Never use `stow --adopt`.
+The installer keeps timestamped sibling backups and requires `--force` to
+replace Stow conflicts.
 
 The shipped OmniShell look is in `omniwm/.config/omniwm/shell/`, especially
 `shell/themes/dotfiles.toml` and `shell/lib/look.luau`. Hammerspoon bindings are in
@@ -204,7 +203,7 @@ OmniWM needs Accessibility and Input Monitoring permissions; Hammerspoon needs A
 
 ## Chrome PWAs (macOS)
 
-`setup_chrome_pwas` in `install.sh` keeps the YouTube and Netflix Chrome PWAs installed. Chrome
+The `setup-chrome-pwas` step keeps the YouTube and Netflix Chrome PWAs installed. Chrome
 installs PWAs silently only through an enforced `WebAppInstallForceList` policy (MDM or an approved
 configuration profile; `defaults write` sets recommended level, which this policy ignores), so the
 script asks per missing app, opens its site in Chrome and polls
@@ -217,7 +216,7 @@ Without a terminal on stdin, missing apps are only reported. Add apps to the `ap
 
 Tern is an invite-only download with no package-manager source, so the user installs it by hand
 (macOS: `Tern.app`, with `~/.local/bin/tern` linking to `Tern.app/Contents/MacOS/tern`).
-`apply_tern_settings` in `install.sh` runs on macOS and Linux only when `tern` is on PATH, and needs `jq`.
+The `apply-tern-settings` step runs on macOS and Linux only when `tern` is on PATH, and needs `jq`.
 
 - Config dir: the parent of `tern plugin dir`, which honours `$TERN_CONFIG_DIR` and Tern's per-OS
   default (`~/Library/Application Support/Tern` on macOS).
@@ -327,7 +326,7 @@ return {
 
 1. **No automated tests** - verify by syntax check and container testing
 2. **Edit in repo** - never edit `~/.config/` directly (they're symlinks)
-3. **Cross-platform** - changes to shared packages affect all 3 OS targets
+3. **Cross-platform** - preview every affected flavor before changing shared catalog entries
 4. **Order matters** - especially in `.zshrc` (Termux before compinit)
 5. **Idempotency** - all install functions must be safe to run multiple times
 6. **Container detection** - skip lazydocker/docker when inside containers
@@ -335,21 +334,32 @@ return {
 
 ## Common Patterns
 
-### Adding a new tool (Linux)
-1. Add to `Aptfile` if available via apt
-2. Otherwise add install function to `scripts/linux/install-binaries.sh`
-3. If binary name differs, add shim to `shims/linux/.local/bin/`
+### Adding a package or a configuration step
 
-### Adding a new tool (macOS)
-1. Add to `Brewfile` (brew or cask)
-2. If podman-related, may need shim in `shims/macos/.local/bin/`
+Add or extend a logical package in `packages.toml`. A variant selects `on` flavors,
+optionally `arch` or `container`, then names its installer with `via`. Native
+managers keep resolving their own library dependencies. Put dependencies that this
+repo owns in `needs`, using logical IDs. A Bun tool needs `bun`; a PyPI CLI uses
+`via = 'uv'` and needs `uv`. The provider calls `uv tool install`, not pipx or
+`uv pip install`. For vendor installers use `via = 'shell-script'` with a
+repo-relative `file` and Bash `function`.
 
-### Adding a new tool (Termux)
-1. Add to `TermuxPkgfile` (one package per line)
-2. Termux uses upstream binary names (no shims needed for bat/fd)
+Declare configuration in `scripts/install/configure.toml`, also with `file`,
+`function`, `on`, and `needs`. It shares the package DAG: either kind can depend
+on the other. `after_packages = true` makes a step wait for every selected
+package; reserve it for operations such as preparing Stow targets. Bash
+fragments must be safe to source and compatible with Bash 3.2. The installer
+calls the function from the checkout root in a fresh strict Bash process; don't
+rely on an earlier function's exports or working directory.
+
+Preview with `./install.sh --plan --target FLAVOR`; overrides are plan-only. A
+plan requires Python 3.11+ and never installs it. Real apply bootstraps Python
+with the host package manager if necessary. Termux keeps `pkg upgrade` before
+bulk installation; the Arch provider does not refresh the package index or
+perform a system upgrade.
 
 ### Adding new dotfiles
 1. Create package: `mkdir -p newpkg/.config/newpkg`
 2. Add config files mirroring home structure
-3. Add `run_stow -t ~ newpkg` to `install.sh`
+3. Add the Stow call to the relevant declarable configuration function and give it the `stow` dependency.
 4. Verify: `stow -n -t ~ newpkg` (dry-run)

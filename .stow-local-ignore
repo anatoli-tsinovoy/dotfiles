@@ -1,6 +1,6 @@
 (^|/)\.git(/|$)
 (^|/)README\.md$
 (^|/)LICENSE$
-(^|/)Brewfile$
+(^|/)packages\.toml$
 (^|/)\.DS_Store$
 (^|/)termcolors(/|$)
