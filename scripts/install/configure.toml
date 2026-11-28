@@ -1,0 +1,90 @@
+[steps]
+prepare-local = [
+  { on = ["macos", "debian", "ubuntu", "termux", "fedora", "arch"], file = "scripts/install/configure-common.sh", function = "configure_prepare_local" },
+]
+setup-zsh-plugins = [
+  { on = ["macos", "debian", "ubuntu", "termux", "fedora", "arch"], file = "scripts/install/configure-common.sh", function = "configure_setup_zsh_plugins", needs = ["prepare-local", "git"], after_packages = true },
+]
+prepare-stow = [
+  { on = ["macos"], file = "scripts/install/configure-common.sh", function = "configure_prepare_stow", needs = ["prepare-local", "setup-zsh-plugins", "configure-macos-btop"], after_packages = true },
+  { on = ["debian", "ubuntu", "fedora", "arch"], file = "scripts/install/configure-common.sh", function = "configure_prepare_stow", needs = ["prepare-local", "setup-zsh-plugins", "initialize-git-lfs"], after_packages = true },
+  { on = ["termux"], file = "scripts/install/configure-common.sh", function = "configure_prepare_stow", needs = ["prepare-local", "setup-zsh-plugins"], after_packages = true },
+]
+initialize-git-lfs = [
+  { on = ["debian", "ubuntu", "fedora", "arch"], file = "scripts/install/configure-linux.sh", function = "configure_initialize_git_lfs", after_packages = true },
+]
+configure-macos-keycastr-settings = [
+  { on = ["macos"], file = "scripts/install/configure-macos.sh", function = "configure_macos_keycastr_settings", needs = ["keycastr"], after_packages = true },
+]
+configure-macos-defaults = [
+  { on = ["macos"], file = "scripts/install/configure-macos.sh", function = "configure_macos_defaults", needs = ["configure-macos-keycastr-settings"] },
+]
+configure-macos-finder = [
+  { on = ["macos"], file = "scripts/install/configure-macos.sh", function = "configure_macos_open_in_neovim", needs = ["configure-macos-defaults", "duti", "neovim"] },
+]
+configure-macos-btop = [
+  { on = ["macos"], file = "scripts/install/configure-macos.sh", function = "configure_macos_btop", needs = ["configure-macos-finder", "btop"] },
+]
+stow-common = [
+  { on = ["macos", "debian", "ubuntu", "termux", "fedora", "arch"], file = "scripts/install/configure-common.sh", function = "configure_stow_common", needs = ["prepare-stow", "stow"] },
+]
+setup-zsh-completions = [
+  { on = ["macos", "debian", "ubuntu", "termux", "fedora", "arch"], file = "scripts/install/configure-common.sh", function = "configure_setup_zsh_completions", needs = ["stow-common"] },
+]
+setup-omp-plugins = [
+  { on = ["macos", "debian", "ubuntu", "termux", "fedora", "arch"], file = "scripts/install/configure-common.sh", function = "configure_setup_omp_plugins", needs = ["setup-zsh-completions"] },
+]
+setup-agent-reports-plugin = [
+  { on = ["macos", "debian", "ubuntu", "fedora", "arch"], file = "scripts/install/configure-common.sh", function = "configure_setup_agent_reports_plugin", needs = ["setup-omp-plugins", "stow-common", "omp", "git"] },
+]
+apply-tern-settings = [
+  { on = ["macos", "debian", "ubuntu", "fedora", "arch"], file = "scripts/install/configure-common.sh", function = "configure_apply_tern_settings", needs = ["setup-agent-reports-plugin", "jq"] },
+]
+stow-zsh = [
+  { on = ["macos", "debian", "ubuntu", "fedora", "arch"], file = "scripts/install/configure-common.sh", function = "configure_stow_zsh", needs = ["setup-zsh-completions", "setup-omp-plugins", "apply-tern-settings", "stow-common", "stow"] },
+  { on = ["termux"], file = "scripts/install/configure-common.sh", function = "configure_stow_zsh", needs = ["setup-zsh-completions", "setup-omp-plugins", "stow-common", "stow"] },
+]
+configure-local-gitconfig = [
+  { on = ["debian", "ubuntu", "fedora", "arch", "termux"], file = "scripts/install/configure-common.sh", function = "configure_touch_gitconfig_local", needs = ["stow-zsh"] },
+]
+stow-macos-omniwm = [
+  { on = ["macos"], file = "scripts/install/configure-macos.sh", function = "configure_stow_macos_omniwm", needs = ["stow-zsh", "stow"] },
+]
+configure-macos-sketchybar-font = [
+  { on = ["macos"], file = "scripts/install/configure-macos.sh", function = "configure_macos_sketchybar_font", needs = ["stow-macos-omniwm", "uv", "font-sketchybar-app-font"] },
+]
+stow-macos-specific = [
+  { on = ["macos"], file = "scripts/install/configure-macos.sh", function = "configure_stow_macos_specific", needs = ["configure-macos-sketchybar-font", "stow"] },
+]
+stow-macos-shims = [
+  { on = ["macos"], file = "scripts/install/configure-macos.sh", function = "configure_stow_macos_shims", needs = ["stow-macos-specific", "stow"] },
+]
+set-macos-default-shell = [
+  { on = ["macos"], file = "scripts/install/configure-macos.sh", function = "configure_set_macos_default_shell", needs = ["stow-macos-shims", "zsh"] },
+]
+setup-chrome-pwas = [
+  { on = ["macos"], file = "scripts/install/configure-macos.sh", function = "configure_setup_chrome_pwas", needs = ["set-macos-default-shell", "google-chrome"] },
+]
+stow-linux-shims = [
+  { on = ["debian", "ubuntu"], file = "scripts/install/configure-linux.sh", function = "configure_stow_linux_shims", needs = ["configure-local-gitconfig", "stow"] },
+]
+stow-termux = [
+  { on = ["termux"], file = "scripts/install/configure-termux.sh", function = "configure_stow_termux", needs = ["configure-local-gitconfig", "stow"] },
+]
+configure-termux-theme = [
+  { on = ["termux"], file = "scripts/install/configure-termux.sh", function = "configure_initialize_termux_theme", needs = ["stow-termux"] },
+]
+set-termux-default-shell = [
+  { on = ["termux"], file = "scripts/install/configure-termux.sh", function = "configure_set_termux_default_shell", needs = ["configure-termux-theme", "zsh"] },
+]
+setup-termux-storage = [
+  { on = ["termux"], file = "scripts/install/configure-termux.sh", function = "configure_setup_termux_storage", needs = ["set-termux-default-shell"] },
+]
+install-termux-open-in-neovim = [
+  { on = ["termux"], file = "scripts/install/configure-termux.sh", function = "configure_install_termux_open_in_neovim", needs = ["setup-termux-storage"] },
+]
+setup-tailscale-et = [
+  { on = ["macos"], file = "scripts/install/configure-common.sh", function = "configure_setup_tailscale_et", needs = ["setup-chrome-pwas"] },
+  { on = ["debian", "ubuntu"], file = "scripts/install/configure-common.sh", function = "configure_setup_tailscale_et", needs = ["stow-linux-shims"] },
+  { on = ["fedora", "arch"], file = "scripts/install/configure-common.sh", function = "configure_setup_tailscale_et", needs = ["configure-local-gitconfig"] },
+]
