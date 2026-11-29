@@ -1,0 +1,67 @@
+/* Loaded only by polkit-gnome-authentication-agent-1 via GTK_THEME=Dotfiles-Polkit. */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+
+/* Keep the authentication prompt opaque and readable. */
+dialog.background {
+  background-color: #110034;
+  color: #F3F0DF;
+}
+
+dialog headerbar {
+  background-color: #1D0947;
+  background-image: none;
+  border-bottom: 1px solid #6538A5;
+  box-shadow: none;
+  color: #F3F0DF;
+}
+
+headerbar .title {
+  font-family: "Noto Sans";
+  font-weight: 600;
+}
+
+entry {
+  color: #F3F0DF;
+  background-color: #1D0947;
+  background-image: none;
+  border: 1px solid #6538A5;
+  border-radius: 5px;
+  padding: 6px 8px;
+  caret-color: #00C8AB;
+}
+
+entry:focus {
+  border-color: #00C8AB;
+}
+
+button {
+  color: #F3F0DF;
+  background-color: #1D0947;
+  background-image: none;
+  border: 1px solid #6538A5;
+  border-radius: 5px;
+  padding: 6px 12px;
+}
+
+button:hover {
+  background-color: #330D81;
+  border-color: #00C8AB;
+}
+
+button:active {
+  background-color: #110034;
+}
+
+button.default,
+button.suggested-action {
+  color: #110034;
+  background-color: #00C8AB;
+  border-color: #00C8AB;
+  font-weight: 600;
+}
+
+button:focus {
+  border: 2px solid #00C8AB;
+}
+
+/* Leave selection colors and disabled/visibility behavior to Adwaita. */

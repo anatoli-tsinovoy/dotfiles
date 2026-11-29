@@ -63,7 +63,7 @@ workspace "15"
 spawn-at-startup "waybar"
 spawn-at-startup "mako"
 spawn-at-startup "sh" "-c" "exec python3 \"$HOME/.local/bin/arch-desktop-niri-single-fit\""
-spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
+spawn-at-startup "env" "GTK_THEME=Dotfiles-Polkit" "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
 spawn-at-startup "swayidle" "-w" \
     "timeout" "300" "swaylock -f -c 110034" \
     "timeout" "600" "niri msg action power-off-monitors" "resume" "niri msg action power-on-monitors" \

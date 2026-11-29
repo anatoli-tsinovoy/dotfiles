@@ -137,6 +137,16 @@ installed, reload it once so it picks up the theme-switching configuration;
 subsequent appearance changes are automatic.
 The Fuzzel applet at `arch-desktop/.local/share/applications/dotfiles-toggle-appearance.desktop` toggles the portal appearance preference.
 
+## Arch Niri Polkit authentication prompt
+
+Niri starts `/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1` with
+`GTK_THEME=Dotfiles-Polkit`. Its GTK3 theme is
+`arch-desktop/.local/share/themes/Dotfiles-Polkit/gtk-3.0/gtk.css`, layered on
+GTK's built-in Adwaita dark. The theme applies only to the authentication agent,
+so other GTK applications are unchanged. Theme changes take effect when the
+agent starts in the next Niri session; keep its trusted UI, PAM flow, identities,
+details, and authentication behavior intact.
+
 ## Android file actions in Termux
 
 `scripts/termux/open-in-neovim/` contains the bundled APK, source, and build
