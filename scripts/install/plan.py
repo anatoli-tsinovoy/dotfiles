@@ -35,11 +35,19 @@ _NATIVE_NAME = r"[A-Za-z0-9][A-Za-z0-9+._:-]*"
 _BREW_NAME = r"[A-Za-z0-9][A-Za-z0-9._+@-]*(?:/[A-Za-z0-9][A-Za-z0-9._+@-]*){0,2}"
 _TAP = r"[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*"
 _NPM_SPEC = r"(?:@[a-zA-Z0-9][a-zA-Z0-9._-]*/)?[a-zA-Z0-9][a-zA-Z0-9._-]*(?:@[a-zA-Z0-9][a-zA-Z0-9._+-]*)?"
+_UV_PACKAGE = r"[A-Za-z0-9][A-Za-z0-9._-]*(?:\[[A-Za-z0-9._-]+(?:,[A-Za-z0-9._-]+)*\])?"
+_BREW_TYPES = {
+    "tap": _TAP,
+    "formula": _BREW_NAME,
+    "cask": _BREW_NAME,
+    "uv": _UV_PACKAGE,
+    "npm": _NPM_SPEC,
+}
 _SELECTORS = {"on", "arch", "container", "needs"}
 _NATIVE = {"apt", "pkg", "dnf", "pacman"}
 _PROVIDER_FIELDS = {
     **{via: {"package"} for via in _NATIVE},
-    "brew": {"formula", "cask", "tap", "url", "trusted"},
+    "brew": _BREW_TYPES.keys() | {"url", "trusted"},
     "uv": {"package", "python", "executable"},
     "bun": {"package", "executable"},
     "npm": {"package", "executable"},
@@ -119,15 +127,13 @@ def _installer_fields(
         return _bash_fields(root, spec, where)
     fields: dict[str, Any] = {}
     if via == "brew":
-        names = spec.keys() & {"formula", "cask", "tap"}
+        names = spec.keys() & _BREW_TYPES.keys()
         if len(names) != 1:
             raise CatalogError(
-                f"{where}: Brew requires exactly one of formula, cask, or tap"
+                f"{where}: Brew requires exactly one of formula, cask, tap, uv, or npm"
             )
         (kind,) = names
-        fields[kind] = _text(
-            spec[kind], f"{where}.{kind}", _TAP if kind == "tap" else _BREW_NAME
-        )
+        fields[kind] = _text(spec[kind], f"{where}.{kind}", _BREW_TYPES[kind])
         if kind != "tap" and spec.keys() & {"url", "trusted"}:
             raise CatalogError(f"{where}: only a Brew tap can have url or trusted")
         if "url" in spec:
@@ -243,7 +249,10 @@ def _ready_order(node: Node) -> tuple[int, str, int, str]:
         node.via, 2
     )
     # Adjacent ready nodes of the same native provider can share a transaction.
-    brew_kind = 0 if "tap" in node.fields else 1 if "formula" in node.fields else 2
+    brew_kind = next(
+        (index for index, kind in enumerate(_BREW_TYPES) if kind in node.fields),
+        len(_BREW_TYPES),
+    )
     return priority, node.via, brew_kind, node.id
 
 

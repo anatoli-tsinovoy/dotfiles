@@ -13,6 +13,8 @@ from pathlib import Path
 
 from plan import Node
 
+_BREW_DIRECTIVES = {"formula": "brew", "cask": "cask", "uv": "uv", "npm": "npm"}
+
 
 class ExecutionError(RuntimeError):
     """An installation plan node could not be executed."""
@@ -22,7 +24,11 @@ def describe(node: Node) -> str:
     """Describe the selected provider and its package or script target."""
     fields = node.fields
     if node.via == "brew":
-        kind = next(key for key in ("formula", "cask", "tap") if key in fields)
+        kind = (
+            "tap"
+            if "tap" in fields
+            else next(kind for kind in _BREW_DIRECTIVES if kind in fields)
+        )
         details = f"{kind} {fields[kind]}"
         if "url" in fields:
             details += f" ({fields['url']})"
@@ -172,12 +178,10 @@ def _brew_tap(node: Node, *, root: Path, env: Mapping[str, str]) -> None:
 def _apply_brew_bundle(
     nodes: Sequence[Node], *, root: Path, env: Mapping[str, str]
 ) -> None:
-    lines = [
-        f"brew {json.dumps(node.fields['formula'])}"
-        if "formula" in node.fields
-        else f"cask {json.dumps(node.fields['cask'])}"
-        for node in nodes
-    ]
+    lines = []
+    for node in nodes:
+        kind = next(kind for kind in _BREW_DIRECTIVES if kind in node.fields)
+        lines.append(f"{_BREW_DIRECTIVES[kind]} {json.dumps(node.fields[kind])}")
     # Keep the terminal available to Brew and the installers it launches.
     with tempfile.TemporaryDirectory(prefix="dotfiles-bundle-") as directory:
         brewfile = Path(directory) / "Brewfile"
@@ -194,9 +198,7 @@ def _batch_kind(node: Node) -> str | None:
     kind = node.via
     if kind in {"apt", "pkg", "dnf", "pacman"}:
         return kind
-    if kind == "brew" and (
-        node.fields.get("formula") is not None or node.fields.get("cask") is not None
-    ):
+    if kind == "brew" and "tap" not in node.fields:
         return "brew"
     return None
 
@@ -277,13 +279,14 @@ def apply(
     arch: str,
     container: bool,
     force: bool,
+    termux_upgraded: bool = False,
 ) -> None:
     """Execute selected plan nodes in topological order, batching safe neighbors."""
     root = Path(root).resolve()
     env = _environment(root, target=target, arch=arch, container=container, force=force)
 
     apt_updated = False
-    pkg_upgraded = False
+    pkg_upgraded = target == "termux" and termux_upgraded
     index = 0
     while index < len(plan):
         node = plan[index]

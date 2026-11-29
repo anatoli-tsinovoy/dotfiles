@@ -340,8 +340,11 @@ Add or extend a logical package in `packages.toml`. A variant selects `on` flavo
 optionally `arch` or `container`, then names its installer with `via`. Native
 managers keep resolving their own library dependencies. Put dependencies that this
 repo owns in `needs`, using logical IDs. A Bun tool needs `bun`; a PyPI CLI uses
-`via = 'uv'` and needs `uv`. The provider calls `uv tool install`, not pipx or
-`uv pip install`. For vendor installers use `via = 'shell-script'` with a
+`via = 'uv'` and needs `uv`. On macOS, `via = 'brew', uv = 'PACKAGE'` lets
+Bundle invoke `uv tool install` with its existing upgrade and Python-selection
+policy. Neither path uses pipx or `uv pip install` to install tools. Use
+`via = 'brew', npm = 'PACKAGE'` for npm tools managed by Bundle so its install
+safeguards apply. For vendor installers use `via = 'shell-script'` with a
 repo-relative `file` and Bash `function`.
 
 Declare configuration in `scripts/install/configure.toml`, also with `file`,
@@ -353,10 +356,12 @@ calls the function from the checkout root in a fresh strict Bash process; don't
 rely on an earlier function's exports or working directory.
 
 Preview with `./install.sh --plan --target FLAVOR`; overrides are plan-only. A
-plan requires Python 3.11+ and never installs it. Real apply bootstraps Python
-with the host package manager if necessary. Termux keeps `pkg upgrade` before
-bulk installation; the Arch provider does not refresh the package index or
-perform a system upgrade.
+plan requires an available Python 3.11+ and never installs it. Real apply
+bootstraps Python with the host package manager if necessary. Debian and
+Ubuntu can use an isolated uv-managed runtime when the distro's Python is
+too old. Termux upgrades once before package installs, including any Python
+bootstrap. The Arch provider does not refresh the package index or perform a
+system upgrade.
 
 ### Adding new dotfiles
 1. Create package: `mkdir -p newpkg/.config/newpkg`
