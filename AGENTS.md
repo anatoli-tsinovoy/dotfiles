@@ -340,12 +340,16 @@ Add or extend a logical package in `packages.toml`. A variant selects `on` flavo
 optionally `arch` or `container`, then names its installer with `via`. Native
 managers keep resolving their own library dependencies. Put dependencies that this
 repo owns in `needs`, using logical IDs. A Bun tool needs `bun`; a PyPI CLI uses
-`via = 'uv'` and needs `uv`. On macOS, `via = 'brew', uv = 'PACKAGE'` lets
-Bundle invoke `uv tool install` with its existing upgrade and Python-selection
-policy. Neither path uses pipx or `uv pip install` to install tools. Use
-`via = 'brew', npm = 'PACKAGE'` for npm tools managed by Bundle so its install
-safeguards apply. For vendor installers use `via = 'shell-script'` with a
-repo-relative `file` and Bash `function`.
+`via = 'uv'` and needs `uv`. The catalog uses Bun, not npm, for JavaScript and
+TypeScript CLI installs. Use `via = 'bun', package = 'PACKAGE', needs = ['bun']`;
+optional Bun fields `minimum_release_age` (positive seconds) and `ignore_scripts`
+apply only to variants that declare them. These are not global defaults. A tool
+with a Node runtime needs `node` in `needs`. On macOS, `via = 'brew', uv =
+'PACKAGE'` lets Bundle invoke `uv tool install` with its existing upgrade and
+Python-selection policy. Neither path uses pipx or `uv pip install` to install
+tools. Termux retains native `nodejs-lts` as a runtime; the catalog does not
+install Pi or manage the manually provided OMP binary. For vendor installers
+use `via = 'shell-script'` with a repo-relative `file` and Bash `function`.
 
 Declare configuration in `scripts/install/configure.toml`, also with `file`,
 `function`, `on`, and `needs`. It shares the package DAG: either kind can depend

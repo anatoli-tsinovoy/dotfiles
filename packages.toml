@@ -188,7 +188,7 @@ node = [
   { on = ["arch"], via = "pacman", package = "nodejs" },
 ]
 
-# Keep macOS tools in Bundle for its uv upgrade/Python selection and npm policy.
+# Keep macOS Python tools in Bundle for uv upgrades and Python selection.
 hf = [{ on = ["macos"], via = "brew", uv = "hf", needs = ["uv"] }]
 mlx-lm = [{ on = ["macos"], via = "brew", uv = "mlx-lm", needs = ["uv"] }]
 qmk = [{ on = ["macos"], via = "brew", uv = "qmk", needs = ["uv"] }]
@@ -225,10 +225,7 @@ typescript = [
   { on = ["debian", "ubuntu", "fedora", "arch"], via = "bun", package = "typescript@latest", needs = ["bun"] },
 ]
 git-removed-branches = [
-  { on = ["macos"], via = "brew", npm = "git-removed-branches", needs = ["node"] },
-]
-pi = [
-  { on = ["termux"], via = "npm", package = "@mariozechner/pi-coding-agent", executable = "pi", needs = ["node"] },
+  { on = ["macos"], via = "bun", package = "git-removed-branches", needs = ["bun", "node"], minimum_release_age = 86400, ignore_scripts = true },
 ]
 emojify = [
   { on = ["macos"], via = "brew", formula = "emojify" },
@@ -340,7 +337,7 @@ tzdata = [{ on = ["debian", "ubuntu"], via = "apt", package = "tzdata" }]
 supervisor = [{ on = ["debian", "ubuntu"], via = "apt", package = "supervisor" }]
 vim = [{ on = ["debian", "ubuntu"], via = "apt", package = "vim" }]
 
-# Termux's native packages, including the existing nodejs-lts/npm Pi install.
+# Termux's remaining native packages; nodejs-lts remains a runtime dependency.
 openssh = [{ on = ["termux"], via = "pkg", package = "openssh" }]
 lftp = [{ on = ["termux"], via = "pkg", package = "lftp" }]
 proot = [{ on = ["termux"], via = "pkg", package = "proot" }]

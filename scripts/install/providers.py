@@ -13,7 +13,7 @@ from pathlib import Path
 
 from plan import Node
 
-_BREW_DIRECTIVES = {"formula": "brew", "cask": "cask", "uv": "uv", "npm": "npm"}
+_BREW_DIRECTIVES = {"formula": "brew", "cask": "cask", "uv": "uv"}
 
 
 class ExecutionError(RuntimeError):
@@ -222,7 +222,7 @@ def _install_one(node: Node, *, root: Path, env: Mapping[str, str]) -> None:
 
     executable = provider.get("executable")
     if (
-        kind in {"uv", "bun", "npm"}
+        kind in {"uv", "bun"}
         and executable
         and shutil.which(str(executable), path=env.get("PATH"))
     ):
@@ -236,8 +236,15 @@ def _install_one(node: Node, *, root: Path, env: Mapping[str, str]) -> None:
             command.extend(["--python", str(provider["python"])])
         command.append(str(provider["package"]))
         _run([node], command, cwd=root, env=env)
-    elif kind in {"bun", "npm"}:
-        _run([node], [kind, "install", "-g", provider["package"]], cwd=root, env=env)
+    elif kind == "bun":
+        command = ["bun", "install", "-g", str(provider["package"])]
+        if "minimum_release_age" in provider:
+            command.extend(
+                ["--minimum-release-age", str(provider["minimum_release_age"])]
+            )
+        if provider.get("ignore_scripts"):
+            command.append("--ignore-scripts")
+        _run([node], command, cwd=root, env=env)
     elif kind == "system":
         system_executable = str(provider["executable"])
         if not shutil.which(system_executable, path=env.get("PATH")):
