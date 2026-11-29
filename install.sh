@@ -93,7 +93,7 @@ install_python() {
     debian | ubuntu) run_privileged apt-get update && run_privileged apt-get install -y python3 ;;
     termux) pkg upgrade -y && pkg install -y python ;;
     fedora) run_privileged dnf install -y python3 ;;
-    arch) run_privileged pacman -S --needed --noconfirm python ;;
+    arch) run_privileged pacman -Syu --needed --noconfirm python ;;
   esac
 }
 
@@ -118,7 +118,7 @@ install_uv_python() {
 }
 
 main() {
-  local root target="" arch="" machine="" interpreter plan=0 force=0 termux_upgraded=0
+  local root target="" arch="" machine="" interpreter plan=0 force=0 termux_upgraded=0 arch_upgraded=0
   root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
   while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -168,6 +168,9 @@ main() {
       return 1
     fi
     install_python "$target"
+    if [[ "$target" == arch ]]; then
+      arch_upgraded=1
+    fi
     if [[ "$target" == termux ]]; then
       termux_upgraded=1
     fi
@@ -188,6 +191,7 @@ main() {
   if [[ "$force" -eq 1 ]]; then args+=(--force); fi
   if [[ -n "$arch" ]]; then args+=(--arch "$arch"); fi
   if [[ -n "$machine" ]]; then args+=("$machine"); fi
+  if [[ "$arch_upgraded" -eq 1 ]]; then args+=(--arch-upgraded); fi
   if [[ "$termux_upgraded" -eq 1 ]]; then args+=(--termux-upgraded); fi
   exec "$interpreter" -E -S -B "$root/scripts/install/run.py" "${args[@]}"
 }

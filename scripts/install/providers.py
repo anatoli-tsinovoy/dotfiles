@@ -40,6 +40,8 @@ def describe(node: Node) -> str:
         details = f"executable {fields['executable']}"
     else:
         details = fields["package"]
+        if node.via == "aur" and fields.get("base"):
+            details += f" from AUR base {fields['base']}"
         if "python" in fields:
             details += f" (Python {fields['python']})"
     return f"{node.via}: {details}"
@@ -106,6 +108,172 @@ def _run(
 
 def _privileged(command: Sequence[str]) -> list[str]:
     return list(command) if os.geteuid() == 0 else ["sudo", *command]
+
+
+def _pacman_installed(
+    package: str, node: Node, *, root: Path, env: Mapping[str, str]
+) -> bool:
+    command = ["pacman", "-Q", package]
+    label = _node_label(node)
+    try:
+        result = subprocess.run(
+            command,
+            cwd=root,
+            env=dict(env),
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+    except OSError as error:
+        raise ExecutionError(
+            f"{label}: could not check pacman status with {shlex.join(command)}: {error}"
+        ) from error
+    return result.returncode == 0
+
+
+def _preflight_aur(
+    nodes: Sequence[Node], *, root: Path, env: Mapping[str, str]
+) -> None:
+    if os.geteuid() != 0:
+        return
+    missing = [
+        node
+        for node in nodes
+        if node.via == "aur"
+        and not _pacman_installed(str(node.fields["package"]), node, root=root, env=env)
+    ]
+    if missing:
+        packages = ", ".join(_node_label(node) for node in missing)
+        raise ExecutionError(
+            f"{packages}: missing AUR packages cannot be installed as root; "
+            "AUR PKGBUILDs must be built by a regular user. Re-run ./install.sh "
+            "from an Arch user account with sudo access (do not run it with sudo)."
+        )
+
+
+def _aur_packagelist(node: Node, *, cwd: Path, env: Mapping[str, str]) -> list[Path]:
+    command = ["makepkg", "--packagelist"]
+    try:
+        result = subprocess.run(
+            command,
+            cwd=cwd,
+            env=dict(env),
+            text=True,
+            stdout=subprocess.PIPE,
+            check=False,
+        )
+    except OSError as error:
+        raise ExecutionError(
+            f"{_node_label(node)}: could not run {shlex.join(command)}: {error}"
+        ) from error
+    if result.returncode:
+        raise ExecutionError(
+            f"{_node_label(node)}: {shlex.join(command)} failed with exit status "
+            f"{result.returncode}"
+        )
+    artifacts = [
+        Path(line.strip()) for line in result.stdout.splitlines() if line.strip()
+    ]
+    if not artifacts:
+        raise ExecutionError(
+            f"{_node_label(node)}: makepkg --packagelist returned no package artifacts"
+        )
+    return artifacts
+
+
+def _aur_artifact_package(artifact: Path) -> str | None:
+    stem, marker, extension = artifact.name.rpartition(".pkg.tar")
+    if not marker or (extension and not extension.startswith(".")):
+        return None
+    parts = stem.rsplit("-", 3)
+    if len(parts) != 4 or not all(parts):
+        return None
+    return parts[0]
+
+
+def _apply_aur(node: Node, *, root: Path, env: Mapping[str, str]) -> None:
+    package = str(node.fields["package"])
+    if _pacman_installed(package, node, root=root, env=env):
+        return
+    if os.geteuid() == 0:
+        _preflight_aur([node], root=root, env=env)
+    for executable in ("git", "makepkg", "pacman", "sudo"):
+        if not shutil.which(executable, path=env.get("PATH")):
+            raise ExecutionError(
+                f"{_node_label(node)}: required command {executable!r} is missing; "
+                "install Arch base-devel and git, and run as a regular user with sudo access"
+            )
+
+    base = str(node.fields.get("base", package))
+    with tempfile.TemporaryDirectory(prefix="dotfiles-aur-") as directory:
+        work = Path(directory)
+        checkout = work / "source"
+        package_dir = work / "packages"
+        package_dir.mkdir()
+        _run(
+            [node],
+            [
+                "git",
+                "clone",
+                "--",
+                f"https://aur.archlinux.org/{base}.git",
+                str(checkout),
+            ],
+            cwd=root,
+            env=env,
+        )
+
+        build_env = dict(env)
+        build_env["PKGDEST"] = str(package_dir)
+        package_root = package_dir.resolve(strict=True)
+        work_root = work.resolve(strict=True)
+        _run(
+            [node],
+            ["makepkg", "--syncdeps", "--noconfirm"],
+            cwd=checkout,
+            env=build_env,
+        )
+        artifacts = _aur_packagelist(node, cwd=checkout, env=build_env)
+        selected = [
+            artifact
+            for artifact in artifacts
+            if _aur_artifact_package(artifact) == package
+        ]
+        if len(selected) != 1:
+            raise ExecutionError(
+                f"{_node_label(node)}: AUR base {base!r} does not produce exactly "
+                f"one archive for package {package!r}"
+            )
+        artifact = selected[0]
+        if not artifact.is_absolute():
+            artifact = checkout / artifact
+        try:
+            current_package_root = package_dir.resolve(strict=True)
+            artifact = artifact.resolve(strict=True)
+            package_root_stat = package_root.stat()
+            artifact_stat = artifact.stat()
+        except OSError as error:
+            raise ExecutionError(
+                f"{_node_label(node)}: could not verify the selected AUR artifact: {error}"
+            ) from error
+        if (
+            current_package_root != package_root
+            or not package_root.is_relative_to(work_root)
+            or package_root_stat.st_uid != os.geteuid()
+            or not artifact.is_relative_to(package_root)
+            or artifact_stat.st_uid != os.geteuid()
+            or not artifact.is_file()
+        ):
+            raise ExecutionError(
+                f"{_node_label(node)}: selected AUR artifact must be a file owned "
+                "by the builder inside the temporary PKGDEST"
+            )
+        _run(
+            [node],
+            _privileged(["pacman", "-U", "--noconfirm", str(artifact)]),
+            cwd=root,
+            env=env,
+        )
 
 
 def _apt_installed(
@@ -204,15 +372,23 @@ def _batch_kind(node: Node) -> str | None:
 
 
 def _apply_native(
-    nodes: Sequence[Node], kind: str, *, root: Path, env: Mapping[str, str]
+    nodes: Sequence[Node],
+    kind: str,
+    *,
+    root: Path,
+    env: Mapping[str, str],
+    arch_upgraded: bool = False,
 ) -> None:
     packages = [str(node.fields["package"]) for node in nodes]
     if kind == "pkg":
         command = ["pkg", "install", "-y", *packages]
     elif kind == "dnf":
         command = _privileged(["dnf", "install", "-y", *packages])
+    elif kind == "pacman":
+        mode = "-S" if arch_upgraded else "-Syu"
+        command = _privileged(["pacman", mode, "--needed", "--noconfirm", *packages])
     else:
-        command = _privileged(["pacman", "-S", "--needed", "--noconfirm", *packages])
+        raise ExecutionError(f"unsupported native provider {kind!r}")
     _run(nodes, command, cwd=root, env=env)
 
 
@@ -230,6 +406,8 @@ def _install_one(node: Node, *, root: Path, env: Mapping[str, str]) -> None:
 
     if kind == "brew":
         _brew_tap(node, root=root, env=env)
+    elif kind == "aur":
+        _apply_aur(node, root=root, env=env)
     elif kind == "uv":
         command = ["uv", "tool", "install"]
         if provider.get("python"):
@@ -287,13 +465,16 @@ def apply(
     container: bool,
     force: bool,
     termux_upgraded: bool = False,
+    arch_upgraded: bool = False,
 ) -> None:
     """Execute selected plan nodes in topological order, batching safe neighbors."""
     root = Path(root).resolve()
     env = _environment(root, target=target, arch=arch, container=container, force=force)
+    _preflight_aur(plan, root=root, env=env)
 
     apt_updated = False
     pkg_upgraded = target == "termux" and termux_upgraded
+    arch_upgraded = target == "arch" and arch_upgraded
     index = 0
     while index < len(plan):
         node = plan[index]
@@ -327,6 +508,14 @@ def apply(
         elif kind == "brew":
             _apply_brew_bundle(batch, root=root, env=env)
         else:
-            _apply_native(batch, kind, root=root, env=env)
+            _apply_native(
+                batch,
+                kind,
+                root=root,
+                env=env,
+                arch_upgraded=arch_upgraded,
+            )
+            if kind == "pacman":
+                arch_upgraded = True
 
         index += len(batch)
