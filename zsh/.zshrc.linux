@@ -16,6 +16,7 @@ export PI_FORCE_IMAGE_PROTOCOL=kitty
 
 # Use the host-side PulseAudio tunnel, via loopback or the container gateway.
 # Containers must replace an inherited host loopback endpoint with their gateway.
+# Niri has a local PipeWire-Pulse server; leave libpulse's local socket default intact.
 if is_inside_container; then
   _pulse_server_host=127.0.0.1
   if command -v ip &>/dev/null; then
@@ -28,7 +29,7 @@ if is_inside_container; then
   fi
   export PULSE_SERVER="tcp:$_pulse_server_host:${PULSE_FORWARD_PORT:-47130}"
   unset _pulse_server_host _route _via _gateway _rest
-elif [[ -z "${PULSE_SERVER:-}" ]]; then
+elif [[ -z "${PULSE_SERVER:-}" && "${XDG_CURRENT_DESKTOP:-}" != niri ]]; then
   export PULSE_SERVER="tcp:127.0.0.1:${PULSE_FORWARD_PORT:-47130}"
 fi
 

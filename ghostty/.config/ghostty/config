@@ -18,3 +18,4 @@ macos-titlebar-style = hidden
 clipboard-paste-protection = false
 clipboard-read = allow
 link-url = true
+config-file = ?config-linux

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if (( $# < 3 )); then
+  printf 'Usage: %s <app-id-regex> <title-regex> <program> [args... ]\n' "$0" >&2
+  exit 2
+fi
+
+app_pattern=$1
+title_pattern=$2
+shift 2
+
+window_id=$(niri msg --json windows | jq -r \
+  --arg app "$app_pattern" \
+  --arg title "$title_pattern" \
+  'first(.[] | select(((.app_id // "") | test($app; "i")) or ((.title // "") | test($title; "i")))) | .id // empty')
+
+if [[ $window_id =~ ^[0-9]+$ ]]; then
+  exec niri msg action focus-window --id "$window_id"
+fi
+
+exec "$@"

@@ -1,0 +1,60 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 32,
+  "margin-top": 6,
+  "margin-left": 12,
+  "margin-right": 12,
+  "exclusive": true,
+  "spacing": 8,
+  "modules-left": ["niri/workspaces"],
+  "modules-center": ["niri/window"],
+  "modules-right": ["network", "pulseaudio", "battery", "tray", "clock"],
+  "niri/workspaces": {
+    "format": "{value} {windows}",
+    "sort-by-name": true,
+    "display-condition": "only-populated",
+    "window-rewrite-default": "\uf2d0",
+    "window-rewrite": {
+      "app_id<com\\.mitchellh\\.ghostty>": "\uf120",
+      "app_id<(Slack|slack)>": "\uf198",
+      "app_id<chrome-.*> title<.*YouTube.*>": "\uf167",
+      "app_id<chrome-.*> title<.*Spotify.*>": "\uf1bc",
+      "app_id<chrome-.*> title<.*WhatsApp.*>": "\uf232"
+    }
+  },
+  "niri/window": {
+    "format": "{title}",
+    "icon": true,
+    "icon-size": 16,
+    "separate-outputs": true
+  },
+  "network": {
+    "format-wifi": "Wi-Fi {signalStrength}%",
+    "format-ethernet": "Wired",
+    "format-disconnected": "Offline",
+    "tooltip-format": "{ifname}"
+  },
+  "pulseaudio": {
+    "format": "Audio {volume}%",
+    "format-muted": "Muted",
+    "scroll-step": 5
+  },
+  "battery": {
+    "format": "{capacity}%",
+    "format-charging": "{capacity}%+",
+    "format-full": "Full",
+    "states": {
+      "warning": 30,
+      "critical": 15
+    }
+  },
+  "tray": {
+    "icon-size": 16,
+    "spacing": 8
+  },
+  "clock": {
+    "format": "{:%a %d %b  %H:%M}",
+    "tooltip-format": "{:%Y-%m-%d}"
+  }
+}
