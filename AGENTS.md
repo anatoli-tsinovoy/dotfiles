@@ -339,8 +339,12 @@ the workspace width and restores its previous width when another tiled window
 joins. Floating windows do not count.
 Auto-fit sets column widths rather than entering fullscreen. When the tiled
 window count changes, it can replace Niri's manual column-maximize state.
-The Waybar panel shows workspace numbers and Nerd Font app glyphs; restart
-Waybar if the fonts were installed after it started. Mako handles notifications.
+Niri uses natural scrolling for both the mouse and touchpad, with tap-to-click
+disabled.
+Waybar shows Nerd Font glyphs for workspace apps, network, audio, and battery.
+Hover status glyphs for device names or percentages. Restart Waybar if the
+fonts were installed after it started. Mako honors app-specified timeouts
+and defaults to five seconds; Super+N dismisses notifications immediately.
 Spotify, WhatsApp, and YouTube open as Chrome app windows.
 There is no equalize-all-columns binding or equivalent for macOS-only app
 integrations. Verify monitor routing, media keys, locking, and suspend on

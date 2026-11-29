@@ -60,6 +60,12 @@ window#waybar {
   padding: 0 7px;
 }
 
+#network,
+#pulseaudio,
+#battery {
+  font-size: 18px;
+}
+
 #network.disconnected,
 #battery.critical {
   color: #FF4F44;

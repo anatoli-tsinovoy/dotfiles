@@ -1,7 +1,9 @@
 input {
     mod-key "Super"
     touchpad {
-        tap
+        natural-scroll
+    }
+    mouse {
         natural-scroll
     }
     warp-mouse-to-focus
@@ -118,6 +120,7 @@ binds {
     Mod+Q repeat=false { close-window; }
     Mod+D { spawn "fuzzel"; }
     Mod+Shift+M { spawn "fuzzel"; }
+    Mod+N repeat=false { spawn "makoctl" "dismiss" "--all"; }
     Mod+Ctrl+Shift+L { spawn "swaylock" "-c" "110034"; }
 
     XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+"; }

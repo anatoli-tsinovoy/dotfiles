@@ -9,15 +9,17 @@
   "spacing": 8,
   "modules-left": ["niri/workspaces"],
   "modules-center": ["niri/window"],
-  "modules-right": ["network", "pulseaudio", "battery", "tray", "clock"],
+  "modules-right": ["network", "pulseaudio#device", "pulseaudio", "battery", "tray", "clock"],
   "niri/workspaces": {
-    "format": "{value} {windows}",
+    "format": "{value} <span size='x-large'>{windows}</span>",
     "sort-by-name": true,
     "display-condition": "only-populated",
     "window-rewrite-default": "\uf2d0",
     "window-rewrite": {
       "app_id<com\\.mitchellh\\.ghostty>": "\uf120",
       "app_id<(Slack|slack)>": "\uf198",
+      "app_id<(Discord|discord)>": "\udb81\ude6f",
+      "app_id<google-chrome>": "\uf268",
       "app_id<chrome-.*> title<.*YouTube.*>": "\uf167",
       "app_id<chrome-.*> title<.*Spotify.*>": "\uf1bc",
       "app_id<chrome-.*> title<.*WhatsApp.*>": "\uf232"
@@ -30,20 +32,41 @@
     "separate-outputs": true
   },
   "network": {
-    "format-wifi": "Wi-Fi {signalStrength}%",
-    "format-ethernet": "Wired",
-    "format-disconnected": "Offline",
-    "tooltip-format": "{ifname}"
+    "format-wifi": "{icon}",
+    "format-ethernet": "\udb80\ude00",
+    "format-disconnected": "\udb82\udd2d",
+    "format-icons": ["\udb82\udd2f", "\udb82\udd1f", "\udb82\udd22", "\udb82\udd25", "\udb82\udd28"],
+    "tooltip-format-wifi": "{essid} · {signalStrength}%",
+    "tooltip-format-ethernet": "Wired · {ifname}",
+    "tooltip-format-disconnected": "Offline"
+  },
+  "pulseaudio#device": {
+    "format": "{icon}",
+    "format-bluetooth": "\uf293",
+    "format-bluetooth-muted": "\uf293",
+    "tooltip-format": "{desc} · {volume}%",
+    "format-icons": {
+      "headphone": "\uf025",
+      "headset": "\uf025",
+      "hands-free": "\uf025",
+      "default": "\udb81\udcc3"
+    },
+    "scroll-step": 5
   },
   "pulseaudio": {
-    "format": "Audio {volume}%",
-    "format-muted": "Muted",
+    "format": "{icon}",
+    "format-muted": "\udb81\udd81",
+    "tooltip-format": "{desc} · {volume}%",
+    "format-icons": ["\uf026", "\uf027", "\uf028"],
     "scroll-step": 5
   },
   "battery": {
-    "format": "{capacity}%",
-    "format-charging": "{capacity}%+",
-    "format-full": "Full",
+    "format": "{icon}",
+    "format-charging": "\uf0e7",
+    "format-plugged": "\uf1e6",
+    "format-full": "\uf240",
+    "format-icons": ["\uf244", "\uf243", "\uf242", "\uf241", "\uf240"],
+    "tooltip-format": "Battery · {capacity}% · {timeTo}",
     "states": {
       "warning": 30,
       "critical": 15
@@ -51,7 +74,8 @@
   },
   "tray": {
     "icon-size": 16,
-    "spacing": 8
+    "spacing": 8,
+    "ignore-list": ["discord_status_icon"]
   },
   "clock": {
     "format": "{:%a %d %b  %H:%M}",
