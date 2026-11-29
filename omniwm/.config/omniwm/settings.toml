@@ -64,7 +64,7 @@ size = 8.0
 bottom = 16.0
 left = 16.0
 right = 16.0
-top = 38.0
+top = 16.0
 
 [general]
 animationSpeed = 1.0
@@ -1248,6 +1248,13 @@ id = "toggleShellWidget.wifi"
 [[hotkeys]]
 binding = "Unassigned"
 id = "toggleShellWidget.workspaces"
+
+# OmniWM subtracts the built-in display's 32 pt menu-bar inset from this value.
+[[monitorGapOverrides]]
+id = "4B159812-6657-4E80-BBE0-CE29399F8C82"
+monitorDisplayUUID = "37D8832A-2D66-02CA-B9F7-8F30A301B230"
+monitorName = "Built-in Retina Display"
+outerGapTop = 48.0
 
 [[workspaces]]
 id = "AD36F001-C57E-41A5-AC1D-DF5249D007F0"
