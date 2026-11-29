@@ -47,6 +47,9 @@ stow-zsh = [
 configure-local-gitconfig = [
   { on = ["debian", "ubuntu", "fedora", "arch", "termux"], file = "scripts/install/configure-common.sh", function = "configure_touch_gitconfig_local", needs = ["stow-zsh"] },
 ]
+configure-arch-desktop = [
+  { on = ["arch"], arch = ["x86_64"], file = "scripts/install/configure-arch.sh", function = "configure_stow_arch_desktop", needs = ["stow-zsh", "configure-local-gitconfig", "stow"], after_packages = true },
+]
 stow-macos-omniwm = [
   { on = ["macos"], file = "scripts/install/configure-macos.sh", function = "configure_stow_macos_omniwm", needs = ["stow-zsh", "stow"] },
 ]

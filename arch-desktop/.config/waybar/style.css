@@ -1,0 +1,82 @@
+* {
+  font-family: "MesloLGS Nerd Font Mono", "Noto Sans", sans-serif;
+  font-size: 11px;
+  min-height: 0;
+}
+
+window#waybar {
+  background: rgba(17, 0, 52, 0.94);
+  color: #F3F0DF;
+  border: 1px solid #330D81;
+  border-radius: 8px;
+}
+
+#workspaces {
+  padding: 0 4px;
+}
+
+#workspaces button {
+  color: #C4AEE3;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  margin: 3px 2px;
+  padding: 0 6px;
+  min-width: 14px;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+#workspaces button.empty {
+  color: #62517B;
+}
+
+#workspaces button.active {
+  color: #F3F0DF;
+  background: #1D0947;
+}
+
+#workspaces button.focused {
+  color: #110034;
+  background: #00C8AB;
+  font-weight: bold;
+}
+
+#workspaces button.urgent {
+  color: #110034;
+  background: #FFD44F;
+}
+
+#window {
+  color: #C4AEE3;
+  padding: 0 8px;
+}
+
+#network,
+#pulseaudio,
+#battery,
+#clock,
+#tray {
+  padding: 0 7px;
+}
+
+#network.disconnected,
+#battery.critical {
+  color: #FF4F44;
+}
+
+#battery.warning {
+  color: #FFD44F;
+}
+
+#clock {
+  color: #F3F0DF;
+  font-weight: 600;
+}
+
+tooltip {
+  background: #1D0947;
+  color: #F3F0DF;
+  border: 1px solid #330D81;
+  border-radius: 6px;
+}

@@ -300,6 +300,41 @@ XDG_CONFIG_HOME="$PWD/ghostty/.config" \
   /Applications/Ghostty.app/Contents/MacOS/ghostty +validate-config
 ```
 
+## Arch Linux and Niri
+
+Run `./install.sh` as the regular Arch user with `sudo` access, not as root.
+Preview the desktop and AUR packages first with:
+
+```sh
+./install.sh --plan --target arch --arch x86_64 --host
+```
+
+The desktop profile targets official x86-64 Arch. It stows the Niri, Waybar,
+Mako, Fuzzel, and Ghostty files, and backs up conflicting existing desktop
+config files with a `.dotfiles-backup-*` suffix before replacing them with links.
+The config honors absolute `XDG_CONFIG_HOME`; otherwise it lives in `~/.config`.
+The installer does not configure hardware, enable a display manager, or start
+a session. Log in as usual or run
+`niri-session` from a local TTY; use `niri validate` to check the live config.
+
+Niri uses Super where OmniWM and Hammerspoon use Option. The named workspaces
+and bindings are in `arch-desktop/.config/niri/config.kdl`. Use Super+H/J/K/L to
+focus and add Shift to move. Super+1–9 and Super+Ctrl+1–6 select named workspaces;
+Shift moves the focused window there. Super+Shift+M launches Fuzzel, and
+Super+Shift+S selects a screenshot region to copy without writing a file or
+enabling clipboard history. The Waybar panel shows workspace numbers and Nerd
+Font app glyphs; Mako handles notifications. Spotify, WhatsApp, and YouTube
+open as Chrome app windows.
+There is no equalize-all-columns binding or equivalent for macOS-only app
+integrations. Verify monitor routing, media keys, locking, and suspend on
+hardware.
+
+When testing the official Arch image under amd64 emulation on Apple Silicon, a
+Pacman `error restricting syscalls via seccomp: 22` can be worked around with
+`DisableSandboxSyscalls` under `[options]` in the **disposable container's**
+`/etc/pacman.conf`. Leave package signature verification, the download user,
+and the real Arch machine's configuration unchanged.
+
 ## Lua Style (Neovim)
 
 2-space indent, 120 column width. LazyVim plugin format:
@@ -351,6 +386,15 @@ tools. Termux retains native `nodejs-lts` as a runtime; the catalog does not
 install Pi or manage the manually provided OMP binary. For vendor installers
 use `via = 'shell-script'` with a repo-relative `file` and Bash `function`.
 
+On Arch, prefer `via = 'pacman'`. For AUR-only packages, declare `via = 'aur'`,
+`on = ['arch']`, `package = 'NAME'`, and `needs = ['arch-base-devel', 'git']`.
+Set `base` only if the source package base differs from the installed name.
+Review the [AUR](https://wiki.archlinux.org/title/Arch_User_Repository)
+recipes before installing; they are community-maintained, not signed Arch
+repository packages. The installer runs `makepkg` as your user and uses `sudo`
+for Pacman operations. It skips an AUR package if it is already installed; this
+is bootstrap, not an AUR update manager.
+
 Declare configuration in `scripts/install/configure.toml`, also with `file`,
 `function`, `on`, and `needs`. It shares the package DAG: either kind can depend
 on the other. `after_packages = true` makes a step wait for every selected
@@ -364,8 +408,8 @@ plan requires an available Python 3.11+ and never installs it. Real apply
 bootstraps Python with the host package manager if necessary. Debian and
 Ubuntu can use an isolated uv-managed runtime when the distro's Python is
 too old. Termux upgrades once before package installs, including any Python
-bootstrap. The Arch provider does not refresh the package index or perform a
-system upgrade.
+bootstrap. Arch performs a full `pacman -Syu` rather than a partial upgrade;
+the Python bootstrap can satisfy that upgrade if Python is not yet installed.
 
 ### Adding new dotfiles
 1. Create package: `mkdir -p newpkg/.config/newpkg`

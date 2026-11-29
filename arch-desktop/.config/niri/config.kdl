@@ -1,0 +1,210 @@
+input {
+    mod-key "Super"
+    touchpad {
+        tap
+        natural-scroll
+    }
+    warp-mouse-to-focus
+}
+
+layout {
+    gaps 8
+    background-color "#110034"
+    center-focused-column "never"
+    default-column-width { proportion 0.49; }
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+    }
+    focus-ring {
+        width 2.5
+        active-color "#00C8AB"
+        inactive-color "#330D81"
+        urgent-color "#FF4F44"
+    }
+    struts {
+        top 14
+    }
+}
+
+overview {
+    zoom 0.55
+    backdrop-color "#110034"
+    workspace-shadow {
+        softness 32
+        spread 6
+        offset x=0 y=8
+        color "#00000060"
+    }
+}
+
+hotkey-overlay {
+    skip-at-startup
+    hide-not-bound
+}
+
+// Selection screenshots use Niri's native UI and clipboard; do not save to disk.
+screenshot-path null
+
+// Persistent names preserve the OmniWM 1-15 workspace slots without pinning outputs.
+workspace "1"
+workspace "2"
+workspace "3"
+workspace "4"
+workspace "5"
+workspace "6"
+workspace "7"
+workspace "8"
+workspace "9"
+workspace "10"
+workspace "11"
+workspace "12"
+workspace "13"
+workspace "14"
+workspace "15"
+
+spawn-at-startup "waybar"
+spawn-at-startup "mako"
+spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
+spawn-at-startup "swayidle" "-w" \
+    "timeout" "300" "swaylock -f -c 110034" \
+    "timeout" "600" "niri msg action power-off-monitors" "resume" "niri msg action power-on-monitors" \
+    "before-sleep" "swaylock -f -c 110034"
+
+// A solid focus-ring background shows through translucent terminals.
+window-rule {
+    draw-border-with-background false
+    geometry-corner-radius 8
+    clip-to-geometry true
+}
+
+window-rule {
+    match app-id=r#"(?i)ghostty"#
+    exclude title=r#"(?i)btop"#
+    open-on-workspace "2"
+}
+window-rule {
+    match app-id=r#"(?i)ghostty"# title=r#"(?i)btop"#
+    open-floating true
+}
+window-rule {
+    match app-id=r#"(?i)slack"#
+    open-on-workspace "3"
+}
+window-rule {
+    match app-id=r#"(?i)^chrome-"# title=r#"(?i)youtube"#
+    open-on-workspace "3"
+}
+window-rule {
+    match app-id=r#"(?i)^chrome-"# title=r#"(?i)chatgpt"#
+    open-on-workspace "4"
+}
+window-rule {
+    match app-id=r#"(?i)^chrome-"# title=r#"(?i)spotify"#
+    open-on-workspace "14"
+}
+window-rule {
+    match app-id=r#"(?i)^chrome-"# title=r#"(?i)whatsapp"#
+    open-on-workspace "15"
+}
+
+binds {
+    Mod+Shift+E { quit; }
+    Mod+Shift+Slash { show-hotkey-overlay; }
+    Mod+Shift+Space { toggle-overview; }
+    Mod+Q repeat=false { close-window; }
+    Mod+Shift+M { spawn "fuzzel"; }
+    Mod+Ctrl+Shift+L { spawn "swaylock" "-c" "110034"; }
+
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"; }
+    XF86AudioMute allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
+    XF86AudioMicMute allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
+    XF86MonBrightnessUp allow-when-locked=true { spawn "brightnessctl" "set" "+5%"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "set" "5%-"; }
+
+    Mod+H { focus-column-left; }
+    Mod+J { focus-window-down; }
+    Mod+K { focus-window-up; }
+    Mod+L { focus-column-right; }
+    Mod+Shift+H { move-column-left; }
+    Mod+Shift+J { move-window-down; }
+    Mod+Shift+K { move-window-up; }
+    Mod+Shift+L { move-column-right; }
+    Mod+Tab { focus-workspace-previous; }
+
+    Mod+Page_Up { focus-monitor-previous; }
+    Mod+Page_Down { focus-monitor-next; }
+    Mod+Alt+H { focus-monitor-left; }
+    Mod+Alt+J { focus-monitor-down; }
+    Mod+Alt+K { focus-monitor-up; }
+    Mod+Alt+L { focus-monitor-right; }
+    Mod+Alt+Shift+H { move-column-to-monitor-left; }
+    Mod+Alt+Shift+J { move-column-to-monitor-down; }
+    Mod+Alt+Shift+K { move-column-to-monitor-up; }
+    Mod+Alt+Shift+L { move-column-to-monitor-right; }
+    Mod+Shift+Tab { move-workspace-to-monitor-right; }
+    Mod+Ctrl+Shift+Tab { move-window-to-monitor-right; }
+
+    Mod+Minus { set-column-width "-5%"; }
+    Mod+Equal { set-column-width "+5%"; }
+    Mod+Shift+Minus { set-window-height "-5%"; }
+    Mod+Shift+Equal { set-window-height "+5%"; }
+    Mod+Ctrl+Up { fullscreen-window; }
+    Mod+Ctrl+F { maximize-column; }
+    Mod+Ctrl+M { maximize-window-to-edges; }
+    Mod+Ctrl+V { toggle-window-floating; }
+    Mod+W { toggle-column-tabbed-display; }
+    // Niri has no equalize-all-columns action; OmniWM's Mod+Ctrl+Down stays unbound.
+
+    Mod+U { focus-workspace-down; }
+    Mod+I { focus-workspace-up; }
+    Mod+1 { focus-workspace "1"; }
+    Mod+2 { focus-workspace "2"; }
+    Mod+3 { focus-workspace "3"; }
+    Mod+4 { focus-workspace "4"; }
+    Mod+5 { focus-workspace "5"; }
+    Mod+6 { focus-workspace "6"; }
+    Mod+7 { focus-workspace "7"; }
+    Mod+8 { focus-workspace "8"; }
+    Mod+9 { focus-workspace "9"; }
+    Mod+Ctrl+1 { focus-workspace "10"; }
+    Mod+Ctrl+2 { focus-workspace "11"; }
+    Mod+Ctrl+3 { focus-workspace "12"; }
+    Mod+Ctrl+4 { focus-workspace "13"; }
+    Mod+Ctrl+5 { focus-workspace "14"; }
+    Mod+Ctrl+6 { focus-workspace "15"; }
+    Mod+Shift+1 { move-window-to-workspace "1"; }
+    Mod+Shift+2 { move-window-to-workspace "2"; }
+    Mod+Shift+3 { move-window-to-workspace "3"; }
+    Mod+Shift+4 { move-window-to-workspace "4"; }
+    Mod+Shift+5 { move-window-to-workspace "5"; }
+    Mod+Shift+6 { move-window-to-workspace "6"; }
+    Mod+Shift+7 { move-window-to-workspace "7"; }
+    Mod+Shift+8 { move-window-to-workspace "8"; }
+    Mod+Shift+9 { move-window-to-workspace "9"; }
+    Mod+Ctrl+Shift+1 { move-window-to-workspace "10"; }
+    Mod+Ctrl+Shift+2 { move-window-to-workspace "11"; }
+    Mod+Ctrl+Shift+3 { move-window-to-workspace "12"; }
+    Mod+Ctrl+Shift+4 { move-window-to-workspace "13"; }
+    Mod+Ctrl+Shift+5 { move-window-to-workspace "14"; }
+    Mod+Ctrl+Shift+6 { move-window-to-workspace "15"; }
+
+    Mod+T { spawn-sh r#"bash "$HOME/.local/bin/arch-desktop-focus-or-launch" 'ghostty' 'Ghostty' ghostty"#; }
+    Mod+Shift+T { spawn "ghostty" "--window-save-state=never" "--title=tmux-init" "-e" "bash" "-lc" "exec tmux new-session -A -s init"; }
+    Mod+Shift+Escape { spawn "ghostty" "--window-save-state=never" "--title=btop" "-e" "btop"; }
+    Mod+G { spawn-sh r#"bash "$HOME/.local/bin/arch-desktop-focus-or-launch" 'chrome' 'Google Chrome|Chromium' google-chrome-stable"#; }
+    Mod+S { spawn-sh r#"bash "$HOME/.local/bin/arch-desktop-focus-or-launch" 'slack' 'Slack' slack"#; }
+    Mod+M { spawn-sh r#"bash "$HOME/.local/bin/arch-desktop-focus-or-launch" 'spotify' 'Spotify' google-chrome-stable --app=https://open.spotify.com"#; }
+    Mod+V { spawn-sh r#"bash "$HOME/.local/bin/arch-desktop-focus-or-launch" 'whatsapp' 'WhatsApp' google-chrome-stable --app=https://web.whatsapp.com"#; }
+    Mod+Y { spawn-sh r#"bash "$HOME/.local/bin/arch-desktop-focus-or-launch" 'youtube' 'YouTube' google-chrome-stable --app=https://www.youtube.com"#; }
+    Mod+F { spawn-sh r#"bash "$HOME/.local/bin/arch-desktop-focus-or-launch" 'thunar' 'Thunar' thunar"#; }
+    Mod+Shift+O { spawn-sh r#"ghostty --window-save-state=never --title=ssh-tunnel -e bash -lc 'exec "$HOME/.local/bin/arch-desktop-ssh-tunnel"'"#; }
+    Mod+Shift+C { spawn-sh r#"ghostty --window-save-state=never --title=clipssh -e bash -lc 'exec "$HOME/.local/bin/clipssh"'"#; }
+
+    Mod+Shift+S { screenshot; }
+    Print { screenshot; }
+    Ctrl+Print { screenshot-screen; }
+    Alt+Print { screenshot-window; }
+}
