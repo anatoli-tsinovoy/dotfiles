@@ -7,16 +7,17 @@ tap-nikitabobko = [{ on = ["macos"], via = "brew", tap = "nikitabobko/tap", trus
 tap-oven-sh-bun = [{ on = ["macos"], via = "brew", tap = "oven-sh/bun", trusted = true }]
 
 # Base commands. macOS git/curl/unzip are provided by the operating system.
+ca-certificates = [{ on = ["debian", "ubuntu"], via = "apt", package = "ca-certificates" }]
 curl = [
   { on = ["macos"], via = "system", executable = "curl" },
-  { on = ["debian", "ubuntu"], via = "apt", package = "curl" },
+  { on = ["debian", "ubuntu"], via = "apt", package = "curl", needs = ["ca-certificates"] },
   { on = ["termux"], via = "pkg", package = "curl" },
   { on = ["fedora"], via = "dnf", package = "curl" },
   { on = ["arch"], via = "pacman", package = "curl" },
 ]
 git = [
   { on = ["macos"], via = "system", executable = "git" },
-  { on = ["debian", "ubuntu"], via = "apt", package = "git" },
+  { on = ["debian", "ubuntu"], via = "apt", package = "git", needs = ["ca-certificates"] },
   { on = ["termux"], via = "pkg", package = "git" },
   { on = ["fedora"], via = "dnf", package = "git" },
   { on = ["arch"], via = "pacman", package = "git" },
@@ -158,13 +159,9 @@ dua-cli = [
 ]
 tlrc = [
   { on = ["macos"], via = "brew", formula = "tlrc" },
-  { on = ["debian", "ubuntu", "fedora", "arch"], arch = ["x86_64"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_tlrc", needs = ["curl", "prepare-local"] },
-  { on = ["debian", "ubuntu", "fedora", "arch"], arch = ["arm64"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_tlrc", needs = ["curl", "prepare-local", "rustup"] },
+  { on = ["debian", "ubuntu", "fedora", "arch"], arch = ["arm64", "x86_64"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_tlrc", needs = ["curl", "prepare-local"] },
 ]
-rustup = [
-  { on = ["macos"], via = "brew", formula = "rustup" },
-  { on = ["debian", "ubuntu", "fedora", "arch"], arch = ["arm64"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_cargo", needs = ["curl", "prepare-local"] },
-]
+rustup = [{ on = ["macos"], via = "brew", formula = "rustup" }]
 uv = [
   { on = ["macos"], via = "brew", formula = "uv" },
   { on = ["debian", "ubuntu", "fedora", "arch"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_uv", needs = ["curl", "prepare-local"] },
@@ -191,16 +188,16 @@ node = [
   { on = ["arch"], via = "pacman", package = "nodejs" },
 ]
 
-# Existing typed uv/bun/npm package entries and the former Linux global installs.
-hf = [{ on = ["macos"], via = "uv", package = "hf", needs = ["uv"] }]
-mlx-lm = [{ on = ["macos"], via = "uv", package = "mlx-lm", needs = ["uv"] }]
-qmk = [{ on = ["macos"], via = "uv", package = "qmk", needs = ["uv"] }]
+# Keep macOS tools in Bundle for its uv upgrade/Python selection and npm policy.
+hf = [{ on = ["macos"], via = "brew", uv = "hf", needs = ["uv"] }]
+mlx-lm = [{ on = ["macos"], via = "brew", uv = "mlx-lm", needs = ["uv"] }]
+qmk = [{ on = ["macos"], via = "brew", uv = "qmk", needs = ["uv"] }]
 ruff = [
-  { on = ["macos"], via = "uv", package = "ruff", needs = ["uv"] },
+  { on = ["macos"], via = "brew", uv = "ruff", needs = ["uv"] },
   { on = ["debian", "ubuntu", "fedora", "arch"], via = "uv", package = "ruff", executable = "ruff", needs = ["uv"] },
 ]
 ty = [
-  { on = ["macos"], via = "uv", package = "ty", needs = ["uv"] },
+  { on = ["macos"], via = "brew", uv = "ty", needs = ["uv"] },
   { on = ["debian", "ubuntu", "fedora", "arch"], via = "uv", package = "ty", executable = "ty", needs = ["uv"] },
 ]
 thefuck = [
@@ -228,7 +225,7 @@ typescript = [
   { on = ["debian", "ubuntu", "fedora", "arch"], via = "bun", package = "typescript@latest", needs = ["bun"] },
 ]
 git-removed-branches = [
-  { on = ["macos"], via = "npm", package = "git-removed-branches", needs = ["node"] },
+  { on = ["macos"], via = "brew", npm = "git-removed-branches", needs = ["node"] },
 ]
 pi = [
   { on = ["termux"], via = "npm", package = "@mariozechner/pi-coding-agent", executable = "pi", needs = ["node"] },

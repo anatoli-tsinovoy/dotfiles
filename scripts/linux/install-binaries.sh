@@ -295,24 +295,6 @@ install_aws_cli() {
   log_ok "AWS CLI installed ($(aws --version 2>&1))"
 }
 
-install_cargo() {
-  local cargo_bin="$HOME/.cargo/bin"
-  local local_bin="$HOME/.local/bin"
-  if ! command_exists cargo; then
-    log_info "Installing rustup/cargo..."
-    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
-  fi
-
-  # Expose rustup proxies through the executor's stable ~/.local/bin PATH.
-  mkdir -p "$local_bin"
-  local command
-  for command in cargo rustc rustup; do
-    if [[ -x "$cargo_bin/$command" ]]; then
-      ln -sf "$cargo_bin/$command" "$local_bin/$command"
-    fi
-  done
-  command_exists cargo
-}
 
 install_glow() {
   if command_exists glow; then
@@ -390,7 +372,12 @@ install_tlrc() {
     log_ok "tlrc installed to $bindir/tldr"
   else
     log_info "Installing tlrc via cargo (no ARM64 prebuilt available)..."
-    cargo install --root "$HOME/.local" tlrc
+    if ! command_exists cargo; then
+      log_info "Installing rustup/cargo..."
+      curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
+      export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+    fi
+    cargo install tlrc
     log_ok "tlrc installed via cargo"
   fi
 }

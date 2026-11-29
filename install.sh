@@ -57,8 +57,12 @@ ensure_homebrew() {
   /usr/bin/env bash -c "$installer"
 }
 
+bootstrap_cache_dir() {
+  printf '%s/.cache/dotfiles-package-catalog\n' "$HOME"
+}
+
 find_python() {
-  local name interpreter
+  local name interpreter cache_dir
   for name in python3 python3.14 python3.13 python3.12 python3.11 python; do
     interpreter="$(command -v "$name")" || continue
     # Apple's placeholder interpreter can open an installer dialog.
@@ -71,6 +75,15 @@ find_python() {
       return
     fi
   done
+
+  cache_dir="$(bootstrap_cache_dir)"
+  for interpreter in "$HOME/.local/bin/python3.11" "$cache_dir/python/bin/python3.11"; do
+    [[ -x "$interpreter" ]] || continue
+    if "$interpreter" -E -S -B -c 'import graphlib, tomllib' >/dev/null 2>&1; then
+      printf '%s\n' "$interpreter"
+      return
+    fi
+  done
   return 1
 }
 
@@ -78,14 +91,34 @@ install_python() {
   case "$1" in
     macos) ensure_homebrew && brew install python3 ;;
     debian | ubuntu) run_privileged apt-get update && run_privileged apt-get install -y python3 ;;
-    termux) pkg install -y python ;;
+    termux) pkg upgrade -y && pkg install -y python ;;
     fedora) run_privileged dnf install -y python3 ;;
     arch) run_privileged pacman -S --needed --noconfirm python ;;
   esac
 }
 
+install_uv_python() {
+  local cache_dir uv
+  cache_dir="$(bootstrap_cache_dir)"
+  run_privileged apt-get install -y curl ca-certificates
+
+  uv="$(command -v uv || true)"
+  if [[ -z "$uv" ]]; then uv="$HOME/.local/bin/uv"; fi
+  if [[ ! -x "$uv" ]]; then uv="$cache_dir/uv/bin/uv"; fi
+  if [[ ! -x "$uv" ]]; then
+    printf '%s\n' "install: downloading uv for Python bootstrap" >&2
+    curl -fsSL https://astral.sh/uv/install.sh |
+      env UV_UNMANAGED_INSTALL="${uv%/*}" sh
+  fi
+
+  printf '%s\n' "install: installing managed Python 3.11 with uv" >&2
+  UV_PYTHON_INSTALL_DIR="$cache_dir/python" \
+    UV_PYTHON_BIN_DIR="$cache_dir/python/bin" \
+    "$uv" python install 3.11
+}
+
 main() {
-  local root target="" arch="" machine="" interpreter plan=0 force=0
+  local root target="" arch="" machine="" interpreter plan=0 force=0 termux_upgraded=0
   root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
   while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -135,9 +168,18 @@ main() {
       return 1
     fi
     install_python "$target"
+    if [[ "$target" == termux ]]; then
+      termux_upgraded=1
+    fi
     if ! interpreter="$(find_python)"; then
-      echo "install: Python 3.11 or newer is required; install it and rerun" >&2
-      return 1
+      if [[ "$target" == debian || "$target" == ubuntu ]]; then
+        install_uv_python
+        interpreter="$(find_python)" || interpreter=
+      fi
+      if [[ -z "$interpreter" ]]; then
+        echo "install: Python 3.11 or newer is required; install it and rerun" >&2
+        return 1
+      fi
     fi
   fi
 
@@ -146,6 +188,7 @@ main() {
   if [[ "$force" -eq 1 ]]; then args+=(--force); fi
   if [[ -n "$arch" ]]; then args+=(--arch "$arch"); fi
   if [[ -n "$machine" ]]; then args+=("$machine"); fi
+  if [[ "$termux_upgraded" -eq 1 ]]; then args+=(--termux-upgraded); fi
   exec "$interpreter" -E -S -B "$root/scripts/install/run.py" "${args[@]}"
 }
 
