@@ -34,14 +34,13 @@ _EXECUTABLE = r"[A-Za-z0-9][A-Za-z0-9._+-]*"
 _NATIVE_NAME = r"[A-Za-z0-9][A-Za-z0-9+._:-]*"
 _BREW_NAME = r"[A-Za-z0-9][A-Za-z0-9._+@-]*(?:/[A-Za-z0-9][A-Za-z0-9._+@-]*){0,2}"
 _TAP = r"[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*"
-_NPM_SPEC = r"(?:@[a-zA-Z0-9][a-zA-Z0-9._-]*/)?[a-zA-Z0-9][a-zA-Z0-9._-]*(?:@[a-zA-Z0-9][a-zA-Z0-9._+-]*)?"
+_BUN_PACKAGE = r"(?:@[a-zA-Z0-9][a-zA-Z0-9._-]*/)?[a-zA-Z0-9][a-zA-Z0-9._-]*(?:@[a-zA-Z0-9][a-zA-Z0-9._+-]*)?"
 _UV_PACKAGE = r"[A-Za-z0-9][A-Za-z0-9._-]*(?:\[[A-Za-z0-9._-]+(?:,[A-Za-z0-9._-]+)*\])?"
 _BREW_TYPES = {
     "tap": _TAP,
     "formula": _BREW_NAME,
     "cask": _BREW_NAME,
     "uv": _UV_PACKAGE,
-    "npm": _NPM_SPEC,
 }
 _SELECTORS = {"on", "arch", "container", "needs"}
 _NATIVE = {"apt", "pkg", "dnf", "pacman"}
@@ -49,8 +48,7 @@ _PROVIDER_FIELDS = {
     **{via: {"package"} for via in _NATIVE},
     "brew": _BREW_TYPES.keys() | {"url", "trusted"},
     "uv": {"package", "python", "executable"},
-    "bun": {"package", "executable"},
-    "npm": {"package", "executable"},
+    "bun": {"package", "executable", "minimum_release_age", "ignore_scripts"},
     "shell-script": {"file", "function"},
     "system": {"executable"},
 }
@@ -130,7 +128,7 @@ def _installer_fields(
         names = spec.keys() & _BREW_TYPES.keys()
         if len(names) != 1:
             raise CatalogError(
-                f"{where}: Brew requires exactly one of formula, cask, tap, uv, or npm"
+                f"{where}: Brew requires exactly one of formula, cask, tap, or uv"
             )
         (kind,) = names
         fields[kind] = _text(spec[kind], f"{where}.{kind}", _BREW_TYPES[kind])
@@ -151,7 +149,7 @@ def _installer_fields(
             if via in _NATIVE
             else r"[A-Za-z0-9][^\s]*"
             if via == "uv"
-            else _NPM_SPEC
+            else _BUN_PACKAGE
         )
         package = _text(spec.get("package"), f"{where}.package", pattern)
         if via in _NATIVE and package.endswith("-"):
@@ -159,6 +157,16 @@ def _installer_fields(
                 f"{where}.package: trailing '-' is not an install request"
             )
         fields["package"] = package
+    if via == "bun":
+        if "minimum_release_age" in spec:
+            age = spec["minimum_release_age"]
+            if type(age) is not int or age <= 0:
+                raise CatalogError(
+                    f"{where}.minimum_release_age: expected a positive integer"
+                )
+            fields["minimum_release_age"] = age
+        if "ignore_scripts" in spec:
+            fields["ignore_scripts"] = _bool(spec, "ignore_scripts", where)
     if "python" in spec:
         fields["python"] = _text(
             spec["python"], f"{where}.python", r"[0-9]+(?:\.[0-9]+)*"
