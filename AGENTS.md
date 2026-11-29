@@ -128,6 +128,14 @@ termux/.termux/colors.properties → ~/.termux/colors.properties
 `detect_target` checks native Termux markers before `uname`; on Linux it uses
 the distribution's `ID` from `os-release`. An unknown ID does not fall through to APT.
 
+## Arch Waybar theme switching
+
+On Arch, Waybar 0.16.0 follows the system appearance reported by the desktop
+portal, loading the adjacent `style-light.css` in light mode and using `style.css`
+as the dark fallback. If Waybar was already running when this setup was first
+installed, reload it once so it picks up the theme-switching configuration;
+subsequent appearance changes are automatic.
+
 ## Android file actions in Termux
 
 `scripts/termux/open-in-neovim/` contains the bundled APK, source, and build
