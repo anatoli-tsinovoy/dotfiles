@@ -135,6 +135,7 @@ portal, loading the adjacent `style-light.css` in light mode and using `style.cs
 as the dark fallback. If Waybar was already running when this setup was first
 installed, reload it once so it picks up the theme-switching configuration;
 subsequent appearance changes are automatic.
+The Fuzzel applet at `arch-desktop/.local/share/applications/dotfiles-toggle-appearance.desktop` toggles the portal appearance preference.
 
 ## Android file actions in Termux
 
@@ -321,6 +322,8 @@ The desktop profile targets official x86-64 Arch. It stows the Niri, Waybar,
 Mako, Fuzzel, and Ghostty files, and backs up conflicting existing desktop
 config files with a `.dotfiles-backup-*` suffix before replacing them with links.
 The config honors absolute `XDG_CONFIG_HOME`; otherwise it lives in `~/.config`.
+The Arch host installer sets the invoking user's login shell to `/usr/bin/zsh`.
+For an existing setup, run `chsh -s /usr/bin/zsh` and log out and back in.
 The installer does not configure hardware, enable a display manager, or start
 a session. Log in as usual or run
 `niri-session` from a local TTY; use `niri validate` to check the live config.
@@ -328,11 +331,17 @@ a session. Log in as usual or run
 Niri uses Super where OmniWM and Hammerspoon use Option. The named workspaces
 and bindings are in `arch-desktop/.config/niri/config.kdl`. Use Super+H/J/K/L to
 focus and add Shift to move. Super+1–9 and Super+Ctrl+1–6 select named workspaces;
-Shift moves the focused window there. Super+Shift+M launches Fuzzel, and
+Shift moves the focused window there. Super+Space opens Fuzzel, as do Super+D
+and Super+Shift+M. Super+Shift+Space still opens the Niri overview.
 Super+Shift+S selects a screenshot region to copy without writing a file or
-enabling clipboard history. The Waybar panel shows workspace numbers and Nerd
-Font app glyphs; Mako handles notifications. Spotify, WhatsApp, and YouTube
-open as Chrome app windows.
+enabling clipboard history. The Niri session expands a lone tiled window to
+the workspace width and restores its previous width when another tiled window
+joins. Floating windows do not count.
+Auto-fit sets column widths rather than entering fullscreen. When the tiled
+window count changes, it can replace Niri's manual column-maximize state.
+The Waybar panel shows workspace numbers and Nerd Font app glyphs; restart
+Waybar if the fonts were installed after it started. Mako handles notifications.
+Spotify, WhatsApp, and YouTube open as Chrome app windows.
 There is no equalize-all-columns binding or equivalent for macOS-only app
 integrations. Verify monitor routing, media keys, locking, and suspend on
 hardware.

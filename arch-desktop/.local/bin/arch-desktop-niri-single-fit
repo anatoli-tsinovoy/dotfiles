@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Fill the workspace width for a lone tiled Niri window."""
+
+import json
+import subprocess
+
+
+def resize(window_id, width):
+    # Target the column by window ID; other workspaces need not be focused.
+    return subprocess.run(
+        ["niri", "msg", "action", "set-window-width", "--id", str(window_id), width],
+        stdout=subprocess.DEVNULL,
+    ).returncode == 0
+
+
+def follow(events):
+    windows = {}
+    expanded = {}
+    previous_singletons = set()
+
+    for line in events:
+        event = json.loads(line)
+        if "WindowsChanged" in event:
+            windows = {w["id"]: w for w in event["WindowsChanged"]["windows"]}
+        elif "WindowOpenedOrChanged" in event:
+            window = event["WindowOpenedOrChanged"]["window"]
+            windows[window["id"]] = window
+        elif "WindowClosed" in event:
+            windows.pop(event["WindowClosed"]["id"], None)
+        elif "WindowLayoutsChanged" in event:
+            for window_id, layout in event["WindowLayoutsChanged"]["changes"]:
+                if window_id in windows:
+                    windows[window_id]["layout"] = layout
+            continue
+        else:
+            continue
+
+        by_workspace = {}
+        for window_id, window in windows.items():
+            workspace_id = window["workspace_id"]
+            if workspace_id is not None and not window["is_floating"]:
+                by_workspace.setdefault(workspace_id, []).append(window_id)
+
+        singletons = {ids[0] for ids in by_workspace.values() if len(ids) == 1}
+        tiled = {window_id for ids in by_workspace.values() for window_id in ids}
+
+        for window_id in expanded.keys() - singletons:
+            width = expanded.pop(window_id)
+            if window_id in tiled:
+                resize(window_id, width)
+
+        for window_id in singletons - previous_singletons:
+            # Fixed sizes are in content pixels, not decorated tile pixels.
+            width = windows[window_id]["layout"]["window_size"][0]
+            if resize(window_id, "100%"):
+                expanded[window_id] = str(width) if width > 0 else "49%"
+
+        previous_singletons = singletons
+
+
+if __name__ == "__main__":
+    with subprocess.Popen(
+        ["niri", "msg", "--json", "event-stream"],
+        stdout=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+    ) as stream:
+        follow(stream.stdout)

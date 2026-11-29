@@ -3,6 +3,28 @@ set -euo pipefail
 
 source "$DOTFILES_ROOT/scripts/install/configure-common.sh"
 
+configure_set_arch_default_shell() {
+  local shell=/usr/bin/zsh user account
+  if [[ "$EUID" -eq 0 ]]; then
+    configure_log_skip "Run the Arch installer as your regular user to set the login shell"
+    return 0
+  fi
+
+  user="$(id -un)"
+  account="$(getent passwd "$user")"
+  if [[ "${account##*:}" == "$shell" ]]; then
+    configure_log_ok "Login shell already $shell for $user"
+    return 0
+  fi
+  if [[ ! -x "$shell" ]] || ! grep -Fxq -- "$shell" /etc/shells; then
+    printf 'Arch default shell: %s must be executable and listed in /etc/shells\n' "$shell" >&2
+    return 1
+  fi
+
+  sudo chsh -s "$shell" "$user"
+  configure_log_ok "Login shell set to $shell for $user (log out and back in to apply)"
+}
+
 configure_arch_config_root() {
   local config_root="${XDG_CONFIG_HOME:-}"
   if [[ "$config_root" != /* ]]; then

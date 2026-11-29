@@ -50,6 +50,9 @@ configure-local-gitconfig = [
 configure-arch-desktop = [
   { on = ["arch"], arch = ["x86_64"], file = "scripts/install/configure-arch.sh", function = "configure_stow_arch_desktop", needs = ["stow-zsh", "configure-local-gitconfig", "stow"], after_packages = true },
 ]
+set-arch-default-shell = [
+  { on = ["arch"], container = false, file = "scripts/install/configure-arch.sh", function = "configure_set_arch_default_shell", needs = ["zsh", "stow-zsh"], after_packages = true },
+]
 stow-macos-omniwm = [
   { on = ["macos"], file = "scripts/install/configure-macos.sh", function = "configure_stow_macos_omniwm", needs = ["stow-zsh", "stow"] },
 ]

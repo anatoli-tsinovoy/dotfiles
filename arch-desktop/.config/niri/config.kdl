@@ -19,7 +19,7 @@ layout {
     }
     focus-ring {
         width 2.5
-        active-color "#00C8AB"
+        active-gradient from="#00C8ABE6" to="#8217FFE6" angle=135
         inactive-color "#330D81"
         urgent-color "#FF4F44"
     }
@@ -66,6 +66,7 @@ workspace "15"
 
 spawn-at-startup "waybar"
 spawn-at-startup "mako"
+spawn-at-startup "sh" "-c" "exec python3 \"$HOME/.local/bin/arch-desktop-niri-single-fit\""
 spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
 spawn-at-startup "swayidle" "-w" \
     "timeout" "300" "swaylock -f -c 110034" \
@@ -112,8 +113,10 @@ window-rule {
 binds {
     Mod+Shift+E { quit; }
     Mod+Shift+Slash { show-hotkey-overlay; }
+    Mod+Space { spawn "fuzzel"; }
     Mod+Shift+Space { toggle-overview; }
     Mod+Q repeat=false { close-window; }
+    Mod+D { spawn "fuzzel"; }
     Mod+Shift+M { spawn "fuzzel"; }
     Mod+Ctrl+Shift+L { spawn "swaylock" "-c" "110034"; }
 
