@@ -34,7 +34,7 @@ if [[ -z "${TERMUX_VERSION:-}" && "${PREFIX:-}" != *com.termux* ]]; then
   fail "This recipe must run in native Termux, not Linux or proot."
 fi
 
-for command in bun cargo cmake git llvm-strip make node npm pkg-config realpath rustc; do
+for command in bun cargo cmake git llvm-strip make node pkg-config realpath rustc; do
   if ! command_exists "$command"; then
     log_warn "Missing required command: $command"
     log_warn "Install prerequisites with: pkg install bun clang cmake coreutils git make nodejs-lts pkg-config rust"
@@ -169,7 +169,7 @@ NODE
   log_info "Installing isolated @napi-rs/cli $required_version..."
   mkdir -p "$TOOLS_DIR"
   printf '{"private":true}\n' >"$TOOLS_DIR/package.json"
-  npm install --prefix "$TOOLS_DIR" --ignore-scripts "@napi-rs/cli@$required_version"
+  (cd "$TOOLS_DIR" && bun add --ignore-scripts "@napi-rs/cli@$required_version")
 }
 
 build_addon() {
@@ -306,7 +306,7 @@ verify_provider() {
 }
 
 install_omp() {
-  local source_natives_version source_agent_version npm_root npm_prefix package_root
+  local source_natives_version source_agent_version bun_global_dir bun_bin_dir package_root
   local installed_agent_version installed_natives_version natives_root core_addon loader
   local selected_addon omp_bin built_addon package_tarball
 
@@ -315,10 +315,10 @@ install_omp() {
   [[ "$source_natives_version" == "$source_agent_version" ]] ||
     fail "version mismatch: source natives $source_natives_version != coding-agent $source_agent_version"
 
-  npm_root=$(npm root -g)
-  npm_prefix=$(npm prefix -g)
-  package_root="$npm_root/@oh-my-pi/pi-coding-agent"
-  omp_bin="$npm_prefix/bin/omp"
+  bun_global_dir="$OUTPUT_DIR/bun-global"
+  bun_bin_dir="$OUTPUT_DIR/bun-bin"
+  package_root="$bun_global_dir/node_modules/@oh-my-pi/pi-coding-agent"
+  omp_bin="$bun_bin_dir/omp"
 
   log_info "Packing CLI JavaScript from OMP commit ${EXPECTED_SHA:-$(git -C "$SOURCE_DIR" rev-parse HEAD)}..."
   package_tarball=$(
@@ -328,9 +328,11 @@ install_omp() {
   )
   [[ -f "$OUTPUT_DIR/$package_tarball" ]] ||
     fail "local coding-agent package was not created: $OUTPUT_DIR/$package_tarball"
-  npm install -g --ignore-scripts "$OUTPUT_DIR/$package_tarball"
+  BUN_INSTALL_GLOBAL_DIR="$bun_global_dir" \
+  BUN_INSTALL_BIN="$bun_bin_dir" \
+    bun add --global --ignore-scripts "$OUTPUT_DIR/$package_tarball"
 
-  [[ -x "$omp_bin" ]] || fail "npm-global omp binary not found or not executable: $omp_bin"
+  [[ -x "$omp_bin" ]] || fail "Bun-global omp binary not found or not executable: $omp_bin"
   [[ "$package_root" -ef "$SOURCE_DIR/packages/coding-agent" ]] &&
     fail "local package installation unexpectedly symlinked the disposable source checkout"
 
@@ -349,8 +351,8 @@ install_omp() {
   if ! selected_addon=$(resolve_android_loader_candidate "$loader"); then
     fail "loader shadowing: could not resolve an Android loader candidate"
   fi
-  [[ "$selected_addon" == "$npm_root"/* ]] ||
-    fail "loader shadowing: selected addon escapes npm-global packages: $selected_addon"
+  [[ "$selected_addon" == "$bun_global_dir"/node_modules/* ]] ||
+    fail "loader shadowing: selected addon escapes Bun-global packages: $selected_addon"
 
   built_addon="$OUTPUT_DIR/pi_natives.android-arm64.node"
   core_addon="$natives_root/native/pi_natives.android-arm64.node"
@@ -376,7 +378,7 @@ install_omp() {
   if [[ "${OMP_ANDROID_VERIFY_PROVIDER:-0}" == 1 ]]; then
     verify_provider "$omp_bin"
   fi
-  log_ok "OMP Android ARM64 installation is ready"
+  log_ok "OMP Android ARM64 installation is ready: $omp_bin"
 }
 
 resolve_repository
