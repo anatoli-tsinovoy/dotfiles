@@ -32,6 +32,7 @@ def normalize_arch(value: str) -> str:
 _ID = r"[A-Za-z0-9][A-Za-z0-9_.-]*"
 _EXECUTABLE = r"[A-Za-z0-9][A-Za-z0-9._+-]*"
 _NATIVE_NAME = r"[A-Za-z0-9][A-Za-z0-9+._:-]*"
+_PACMAN_NAME = r"[A-Za-z0-9][A-Za-z0-9@._+-]*"
 _BREW_NAME = r"[A-Za-z0-9][A-Za-z0-9._+@-]*(?:/[A-Za-z0-9][A-Za-z0-9._+@-]*){0,2}"
 _TAP = r"[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*"
 _BUN_PACKAGE = r"(?:@[a-zA-Z0-9][a-zA-Z0-9._-]*/)?[a-zA-Z0-9][a-zA-Z0-9._-]*(?:@[a-zA-Z0-9][a-zA-Z0-9._+-]*)?"
@@ -46,6 +47,7 @@ _SELECTORS = {"on", "arch", "container", "needs"}
 _NATIVE = {"apt", "pkg", "dnf", "pacman"}
 _PROVIDER_FIELDS = {
     **{via: {"package"} for via in _NATIVE},
+    "aur": {"package", "base"},
     "brew": _BREW_TYPES.keys() | {"url", "trusted"},
     "uv": {"package", "python", "executable"},
     "bun": {"package", "executable", "minimum_release_age", "ignore_scripts"},
@@ -124,6 +126,19 @@ def _installer_fields(
     if via in {"shell-script", "bash-step"}:
         return _bash_fields(root, spec, where)
     fields: dict[str, Any] = {}
+    if via == "aur":
+        package = _text(spec.get("package"), f"{where}.package", _PACMAN_NAME)
+        if package.endswith("-"):
+            raise CatalogError(f"{where}.package: trailing '-' is not a package name")
+        fields["package"] = package
+        if "base" in spec:
+            base = _text(spec["base"], f"{where}.base", _PACMAN_NAME)
+            if base.endswith("-") or base == package:
+                raise CatalogError(
+                    f"{where}.base: expected the distinct PKGBUILD base of a split package"
+                )
+            fields["base"] = base
+        return fields
     if via == "brew":
         names = spec.keys() & _BREW_TYPES.keys()
         if len(names) != 1:
@@ -210,6 +225,10 @@ def _select(
                         f"{where}: unknown fields: {', '.join(sorted(unknown))}"
                     )
                 targets = _list(spec.get("on"), f"{where}.on", set(TARGETS))
+                if via == "aur" and targets != ("arch",):
+                    raise CatalogError(
+                        f"{where}.on: AUR variants must target only Arch"
+                    )
                 arches = (
                     _list(spec["arch"], f"{where}.arch", {"arm64", "x86_64"})
                     if "arch" in spec
@@ -225,6 +244,10 @@ def _select(
                     else ()
                 )
                 fields = _installer_fields(via, root, spec, where)
+                if via == "aur" and not {"arch-base-devel", "git"} <= set(needs):
+                    raise CatalogError(
+                        f"{where}.needs: AUR variants require arch-base-devel and git"
+                    )
                 if (
                     target not in targets
                     or (arches and arch not in arches)
@@ -253,9 +276,13 @@ def _select(
 
 
 def _ready_order(node: Node) -> tuple[int, str, int, str]:
-    priority = {"system": 0, "brew": 1, "shell-script": 3, "bash-step": 4}.get(
-        node.via, 2
-    )
+    priority = {
+        "system": 0,
+        "brew": 1,
+        "aur": 3,
+        "shell-script": 4,
+        "bash-step": 5,
+    }.get(node.via, 2)
     # Adjacent ready nodes of the same native provider can share a transaction.
     brew_kind = next(
         (index for index, kind in enumerate(_BREW_TYPES) if kind in node.fields),

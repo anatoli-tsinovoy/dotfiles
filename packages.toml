@@ -7,7 +7,10 @@ tap-nikitabobko = [{ on = ["macos"], via = "brew", tap = "nikitabobko/tap", trus
 tap-oven-sh-bun = [{ on = ["macos"], via = "brew", tap = "oven-sh/bun", trusted = true }]
 
 # Base commands. macOS git/curl/unzip are provided by the operating system.
-ca-certificates = [{ on = ["debian", "ubuntu"], via = "apt", package = "ca-certificates" }]
+ca-certificates = [
+  { on = ["debian", "ubuntu"], via = "apt", package = "ca-certificates" },
+  { on = ["arch"], via = "pacman", package = "ca-certificates" },
+]
 curl = [
   { on = ["macos"], via = "system", executable = "curl" },
   { on = ["debian", "ubuntu"], via = "apt", package = "curl", needs = ["ca-certificates"] },
@@ -60,6 +63,7 @@ omp = [
 ]
 clipssh = [
   { on = ["macos"], via = "shell-script", file = "scripts/install/package-steps.sh", function = "install_clipssh", needs = ["prepare-local", "curl"] },
+  { on = ["arch"], via = "shell-script", file = "scripts/install/package-steps.sh", function = "install_clipssh", needs = ["prepare-local", "curl", "wl-clipboard", "openssh"] },
 ]
 termux-font = [
   { on = ["termux"], via = "shell-script", file = "scripts/install/package-steps.sh", function = "install_termux_font", needs = ["curl", "unzip"] },
@@ -122,7 +126,8 @@ fzf-apt = [{ on = ["debian", "ubuntu"], via = "apt", package = "fzf" }]
 fzf = [
   { on = ["macos"], via = "brew", formula = "fzf" },
   { on = ["debian", "ubuntu"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_fzf", needs = ["fzf-apt", "git", "prepare-local"] },
-  { on = ["fedora", "arch"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_fzf", needs = ["git", "prepare-local"] },
+  { on = ["fedora"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_fzf", needs = ["git", "prepare-local"] },
+  { on = ["arch"], via = "pacman", package = "fzf" },
   { on = ["termux"], via = "pkg", package = "fzf" },
 ]
 git-lfs = [
@@ -134,19 +139,23 @@ git-lfs = [
 git-delta = [
   { on = ["macos"], via = "brew", formula = "git-delta" },
   { on = ["debian", "ubuntu"], via = "apt", package = "git-delta" },
+  { on = ["arch"], via = "pacman", package = "git-delta" },
 ]
 gitleaks = [
   { on = ["macos"], via = "brew", formula = "gitleaks" },
   { on = ["debian", "ubuntu"], via = "apt", package = "gitleaks" },
+  { on = ["arch"], via = "pacman", package = "gitleaks" },
 ]
 glow = [
   { on = ["macos"], via = "brew", formula = "glow" },
-  { on = ["debian", "ubuntu", "fedora", "arch"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_glow", needs = ["curl", "prepare-local"] },
+  { on = ["debian", "ubuntu", "fedora"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_glow", needs = ["curl", "prepare-local"] },
+  { on = ["arch"], via = "pacman", package = "glow" },
   { on = ["termux"], via = "pkg", package = "glow" },
 ]
 starship = [
   { on = ["macos"], via = "brew", formula = "starship" },
-  { on = ["debian", "ubuntu", "fedora", "arch"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_starship", needs = ["curl", "prepare-local"] },
+  { on = ["debian", "ubuntu", "fedora"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_starship", needs = ["curl", "prepare-local"] },
+  { on = ["arch"], via = "pacman", package = "starship" },
   { on = ["termux"], via = "pkg", package = "starship" },
 ]
 lazydocker = [
@@ -155,24 +164,31 @@ lazydocker = [
 ]
 dua-cli = [
   { on = ["macos"], via = "brew", formula = "dua-cli" },
-  { on = ["debian", "ubuntu", "fedora", "arch"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_dua", needs = ["curl", "prepare-local"] },
+  { on = ["debian", "ubuntu", "fedora"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_dua", needs = ["curl", "prepare-local"] },
+  { on = ["arch"], via = "pacman", package = "dua-cli" },
 ]
 tlrc = [
   { on = ["macos"], via = "brew", formula = "tlrc" },
   { on = ["debian", "ubuntu", "fedora", "arch"], arch = ["arm64", "x86_64"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_tlrc", needs = ["curl", "prepare-local"] },
 ]
-rustup = [{ on = ["macos"], via = "brew", formula = "rustup" }]
+rustup = [
+  { on = ["macos"], via = "brew", formula = "rustup" },
+  { on = ["arch"], via = "pacman", package = "rustup" },
+]
 uv = [
   { on = ["macos"], via = "brew", formula = "uv" },
-  { on = ["debian", "ubuntu", "fedora", "arch"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_uv", needs = ["curl", "prepare-local"] },
+  { on = ["debian", "ubuntu", "fedora"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_uv", needs = ["curl", "prepare-local"] },
+  { on = ["arch"], via = "pacman", package = "uv" },
 ]
 bun = [
   { on = ["macos"], via = "brew", formula = "oven-sh/bun/bun", needs = ["tap-oven-sh-bun"] },
-  { on = ["debian", "ubuntu", "fedora", "arch"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_bun", needs = ["curl", "unzip", "prepare-local"] },
+  { on = ["debian", "ubuntu", "fedora"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_bun", needs = ["curl", "unzip", "prepare-local"] },
+  { on = ["arch"], via = "pacman", package = "bun" },
 ]
 awscli = [
   { on = ["macos"], via = "brew", formula = "awscli" },
-  { on = ["debian", "ubuntu", "fedora", "arch"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_aws_cli", needs = ["curl", "unzip"] },
+  { on = ["debian", "ubuntu", "fedora"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_aws_cli", needs = ["curl", "unzip"] },
+  { on = ["arch"], via = "pacman", package = "aws-cli-v2" },
 ]
 gh = [
   { on = ["macos"], via = "brew", formula = "gh" },
@@ -226,6 +242,7 @@ typescript = [
 ]
 git-removed-branches = [
   { on = ["macos"], via = "bun", package = "git-removed-branches", needs = ["bun", "node"], minimum_release_age = 86400, ignore_scripts = true },
+  { on = ["arch"], via = "bun", package = "git-removed-branches", needs = ["bun", "node"], minimum_release_age = 86400, ignore_scripts = true },
 ]
 emojify = [
   { on = ["macos"], via = "brew", formula = "emojify" },
@@ -233,94 +250,255 @@ emojify = [
 ]
 
 # Remaining native package-manager entries from Brewfile, Aptfile, and TermuxPkgfile.
-aom = [{ on = ["macos"], via = "brew", formula = "aom" }]
-automake = [{ on = ["macos"], via = "brew", formula = "automake" }]
-openssl-3 = [{ on = ["macos"], via = "brew", formula = "openssl@3" }]
-readline = [{ on = ["macos"], via = "brew", formula = "readline" }]
-xz = [{ on = ["macos"], via = "brew", formula = "xz" }]
-bash = [{ on = ["macos"], via = "brew", formula = "bash" }]
-libffi = [{ on = ["macos"], via = "brew", formula = "libffi" }]
-bison = [{ on = ["macos"], via = "brew", formula = "bison" }]
-cairo = [{ on = ["macos"], via = "brew", formula = "cairo" }]
-clang-format = [{ on = ["macos"], via = "brew", formula = "clang-format" }]
-cloc = [{ on = ["macos"], via = "brew", formula = "cloc" }]
+aom = [
+  { on = ["macos"], via = "brew", formula = "aom" },
+  { on = ["arch"], via = "pacman", package = "aom" },
+]
+automake = [
+  { on = ["macos"], via = "brew", formula = "automake" },
+  { on = ["arch"], via = "pacman", package = "automake" },
+]
+openssl-3 = [
+  { on = ["macos"], via = "brew", formula = "openssl@3" },
+  { on = ["arch"], via = "pacman", package = "openssl" },
+]
+readline = [
+  { on = ["macos"], via = "brew", formula = "readline" },
+  { on = ["arch"], via = "pacman", package = "readline" },
+]
+xz = [
+  { on = ["macos"], via = "brew", formula = "xz" },
+  { on = ["arch"], via = "pacman", package = "xz" },
+]
+bash = [
+  { on = ["macos"], via = "brew", formula = "bash" },
+  { on = ["arch"], via = "pacman", package = "bash" },
+]
+libffi = [
+  { on = ["macos"], via = "brew", formula = "libffi" },
+  { on = ["arch"], via = "pacman", package = "libffi" },
+]
+bison = [
+  { on = ["macos"], via = "brew", formula = "bison" },
+  { on = ["arch"], via = "pacman", package = "bison" },
+]
+cairo = [
+  { on = ["macos"], via = "brew", formula = "cairo" },
+  { on = ["arch"], via = "pacman", package = "cairo" },
+]
+clang-format = [
+  { on = ["macos"], via = "brew", formula = "clang-format" },
+  { on = ["arch"], via = "pacman", package = "clang" },
+]
+cloc = [
+  { on = ["macos"], via = "brew", formula = "cloc" },
+  { on = ["arch"], via = "pacman", package = "cloc" },
+]
 cmake = [
   { on = ["macos"], via = "brew", formula = "cmake" },
   { on = ["debian", "ubuntu"], via = "apt", package = "cmake" },
+  { on = ["arch"], via = "pacman", package = "cmake" },
 ]
-coreutils = [{ on = ["macos"], via = "brew", formula = "coreutils" }]
-libtiff = [{ on = ["macos"], via = "brew", formula = "libtiff" }]
-little-cms2 = [{ on = ["macos"], via = "brew", formula = "little-cms2" }]
+coreutils = [
+  { on = ["macos"], via = "brew", formula = "coreutils" },
+  { on = ["arch"], via = "pacman", package = "coreutils" },
+]
+libtiff = [
+  { on = ["macos"], via = "brew", formula = "libtiff" },
+  { on = ["arch"], via = "pacman", package = "libtiff" },
+]
+little-cms2 = [
+  { on = ["macos"], via = "brew", formula = "little-cms2" },
+  { on = ["arch"], via = "pacman", package = "lcms2" },
+]
 dos2unix = [
   { on = ["macos"], via = "brew", formula = "dos2unix" },
   { on = ["debian", "ubuntu"], via = "apt", package = "dos2unix" },
+  { on = ["arch"], via = "pacman", package = "dos2unix" },
 ]
 duti = [{ on = ["macos"], via = "brew", formula = "duti" }]
-exiftool = [{ on = ["macos"], via = "brew", formula = "exiftool" }]
-exiv2 = [{ on = ["macos"], via = "brew", formula = "exiv2" }]
-fastfetch = [{ on = ["macos"], via = "brew", formula = "fastfetch" }]
-ffmpeg = [{ on = ["macos"], via = "brew", formula = "ffmpeg" }]
-gcc = [{ on = ["macos"], via = "brew", formula = "gcc" }]
-gdbm = [{ on = ["macos"], via = "brew", formula = "gdbm" }]
-harfbuzz = [{ on = ["macos"], via = "brew", formula = "harfbuzz" }]
-openjpeg = [{ on = ["macos"], via = "brew", formula = "openjpeg" }]
-webp = [{ on = ["macos"], via = "brew", formula = "webp" }]
-leptonica = [{ on = ["macos"], via = "brew", formula = "leptonica" }]
-tesseract = [{ on = ["macos"], via = "brew", formula = "tesseract" }]
-ghostscript = [{ on = ["macos"], via = "brew", formula = "ghostscript" }]
-hdf5 = [{ on = ["macos"], via = "brew", formula = "hdf5" }]
-hidapi = [{ on = ["macos"], via = "brew", formula = "hidapi" }]
-libheif = [{ on = ["macos"], via = "brew", formula = "libheif" }]
-imagemagick = [{ on = ["macos"], via = "brew", formula = "imagemagick" }]
-jpeg-xl = [{ on = ["macos"], via = "brew", formula = "jpeg-xl" }]
-liblqr = [{ on = ["macos"], via = "brew", formula = "liblqr" }]
-unbound = [{ on = ["macos"], via = "brew", formula = "unbound" }]
-libmicrohttpd = [{ on = ["macos"], via = "brew", formula = "libmicrohttpd" }]
-libpq = [{ on = ["macos"], via = "brew", formula = "libpq" }]
-libraw = [{ on = ["macos"], via = "brew", formula = "libraw" }]
-librist = [{ on = ["macos"], via = "brew", formula = "librist" }]
-libusb = [{ on = ["macos"], via = "brew", formula = "libusb" }]
-libyaml = [{ on = ["macos"], via = "brew", formula = "libyaml" }]
+exiftool = [
+  { on = ["macos"], via = "brew", formula = "exiftool" },
+  { on = ["arch"], via = "pacman", package = "perl-image-exiftool" },
+]
+exiv2 = [
+  { on = ["macos"], via = "brew", formula = "exiv2" },
+  { on = ["arch"], via = "pacman", package = "exiv2" },
+]
+fastfetch = [
+  { on = ["macos"], via = "brew", formula = "fastfetch" },
+  { on = ["arch"], via = "pacman", package = "fastfetch" },
+]
+ffmpeg = [
+  { on = ["macos"], via = "brew", formula = "ffmpeg" },
+  { on = ["arch"], via = "pacman", package = "ffmpeg" },
+]
+gcc = [
+  { on = ["macos"], via = "brew", formula = "gcc" },
+  { on = ["arch"], via = "pacman", package = "gcc" },
+]
+gdbm = [
+  { on = ["macos"], via = "brew", formula = "gdbm" },
+  { on = ["arch"], via = "pacman", package = "gdbm" },
+]
+harfbuzz = [
+  { on = ["macos"], via = "brew", formula = "harfbuzz" },
+  { on = ["arch"], via = "pacman", package = "harfbuzz" },
+]
+openjpeg = [
+  { on = ["macos"], via = "brew", formula = "openjpeg" },
+  { on = ["arch"], via = "pacman", package = "openjpeg2" },
+]
+webp = [
+  { on = ["macos"], via = "brew", formula = "webp" },
+  { on = ["arch"], via = "pacman", package = "libwebp" },
+]
+leptonica = [
+  { on = ["macos"], via = "brew", formula = "leptonica" },
+  { on = ["arch"], via = "pacman", package = "leptonica" },
+]
+tesseract = [
+  { on = ["macos"], via = "brew", formula = "tesseract" },
+  { on = ["arch"], via = "pacman", package = "tesseract" },
+]
+ghostscript = [
+  { on = ["macos"], via = "brew", formula = "ghostscript" },
+  { on = ["arch"], via = "pacman", package = "ghostscript" },
+]
+hdf5 = [
+  { on = ["macos"], via = "brew", formula = "hdf5" },
+  { on = ["arch"], via = "pacman", package = "hdf5" },
+]
+hidapi = [
+  { on = ["macos"], via = "brew", formula = "hidapi" },
+  { on = ["arch"], via = "pacman", package = "hidapi" },
+]
+libheif = [
+  { on = ["macos"], via = "brew", formula = "libheif" },
+  { on = ["arch"], via = "pacman", package = "libheif" },
+]
+imagemagick = [
+  { on = ["macos"], via = "brew", formula = "imagemagick" },
+  { on = ["arch"], via = "pacman", package = "imagemagick" },
+]
+jpeg-xl = [
+  { on = ["macos"], via = "brew", formula = "jpeg-xl" },
+  { on = ["arch"], via = "pacman", package = "libjxl" },
+]
+liblqr = [
+  { on = ["macos"], via = "brew", formula = "liblqr" },
+  { on = ["arch"], via = "pacman", package = "liblqr" },
+]
+unbound = [
+  { on = ["macos"], via = "brew", formula = "unbound" },
+  { on = ["arch"], via = "pacman", package = "unbound" },
+]
+libmicrohttpd = [
+  { on = ["macos"], via = "brew", formula = "libmicrohttpd" },
+  { on = ["arch"], via = "pacman", package = "libmicrohttpd" },
+]
+libpq = [
+  { on = ["macos"], via = "brew", formula = "libpq" },
+  { on = ["arch"], via = "pacman", package = "postgresql-libs" },
+]
+libraw = [
+  { on = ["macos"], via = "brew", formula = "libraw" },
+  { on = ["arch"], via = "pacman", package = "libraw" },
+]
+librist = [
+  { on = ["macos"], via = "brew", formula = "librist" },
+  { on = ["arch"], via = "pacman", package = "librist" },
+]
+libusb = [
+  { on = ["macos"], via = "brew", formula = "libusb" },
+  { on = ["arch"], via = "pacman", package = "libusb" },
+]
+libyaml = [
+  { on = ["macos"], via = "brew", formula = "libyaml" },
+  { on = ["arch"], via = "pacman", package = "libyaml" },
+]
 llama-cpp = [{ on = ["macos"], via = "brew", formula = "llama.cpp" }]
-luarocks = [{ on = ["macos"], via = "brew", formula = "luarocks" }]
+luarocks = [
+  { on = ["macos"], via = "brew", formula = "luarocks" },
+  { on = ["arch"], via = "pacman", package = "luarocks" },
+]
 make = [
   { on = ["macos"], via = "brew", formula = "make" },
   { on = ["debian", "ubuntu"], via = "apt", package = "make" },
+  { on = ["arch"], via = "pacman", package = "make" },
 ]
-mycli = [{ on = ["macos"], via = "brew", formula = "mycli" }]
+mycli = [
+  { on = ["macos"], via = "brew", formula = "mycli" },
+  { on = ["arch"], via = "uv", package = "mycli", executable = "mycli", needs = ["uv"] },
+]
 nvm = [{ on = ["macos"], via = "brew", formula = "nvm" }]
 pngpaste = [{ on = ["macos"], via = "brew", formula = "pngpaste" }]
-pnpm = [{ on = ["macos"], via = "brew", formula = "pnpm" }]
-podman = [{ on = ["macos"], via = "brew", formula = "podman" }]
-podman-compose = [{ on = ["macos"], via = "brew", formula = "podman-compose" }]
-premake = [{ on = ["macos"], via = "brew", formula = "premake" }]
+pnpm = [
+  { on = ["macos"], via = "brew", formula = "pnpm" },
+  { on = ["arch"], via = "pacman", package = "pnpm" },
+]
+podman = [
+  { on = ["macos"], via = "brew", formula = "podman" },
+  { on = ["arch"], via = "pacman", package = "podman" },
+]
+podman-compose = [
+  { on = ["macos"], via = "brew", formula = "podman-compose" },
+  { on = ["arch"], via = "pacman", package = "podman-compose" },
+]
+premake = [
+  { on = ["macos"], via = "brew", formula = "premake" },
+  { on = ["arch"], via = "pacman", package = "premake" },
+]
 pulseaudio = [
   { on = ["macos"], via = "brew", formula = "pulseaudio" },
   { on = ["termux"], via = "pkg", package = "pulseaudio" },
 ]
-pyqt = [{ on = ["macos"], via = "brew", formula = "pyqt" }]
-qpdf = [{ on = ["macos"], via = "brew", formula = "qpdf" }]
-qt = [{ on = ["macos"], via = "brew", formula = "qt" }]
+pyqt = [
+  { on = ["macos"], via = "brew", formula = "pyqt" },
+  { on = ["arch"], via = "pacman", package = "python-pyqt6" },
+]
+qpdf = [
+  { on = ["macos"], via = "brew", formula = "qpdf" },
+  { on = ["arch"], via = "pacman", package = "qpdf" },
+]
+qt = [
+  { on = ["macos"], via = "brew", formula = "qt" },
+  { on = ["arch"], via = "pacman", package = "qt6-base" },
+]
 ruby-install = [{ on = ["macos"], via = "brew", formula = "ruby-install" }]
-shellcheck = [{ on = ["macos"], via = "brew", formula = "shellcheck" }]
+shellcheck = [
+  { on = ["macos"], via = "brew", formula = "shellcheck" },
+  { on = ["arch"], via = "pacman", package = "shellcheck" },
+]
 swift-format = [{ on = ["macos"], via = "brew", formula = "swift-format" }]
 swiftlint = [{ on = ["macos"], via = "brew", formula = "swiftlint" }]
 switchaudio-osx = [{ on = ["macos"], via = "brew", formula = "switchaudio-osx" }]
-testdisk = [{ on = ["macos"], via = "brew", formula = "testdisk" }]
+testdisk = [
+  { on = ["macos"], via = "brew", formula = "testdisk" },
+  { on = ["arch"], via = "pacman", package = "testdisk" },
+]
 timg = [
   { on = ["macos"], via = "brew", formula = "timg" },
   { on = ["debian", "ubuntu"], via = "apt", package = "timg" },
   { on = ["termux"], via = "pkg", package = "timg" },
+  { on = ["arch"], via = "pacman", package = "chafa" },
 ]
-wakeonlan = [{ on = ["macos"], via = "brew", formula = "wakeonlan" }]
+wakeonlan = [
+  { on = ["macos"], via = "brew", formula = "wakeonlan" },
+  { on = ["arch"], via = "pacman", package = "wakeonlan" },
+]
 wget = [
   { on = ["macos"], via = "brew", formula = "wget" },
   { on = ["debian", "ubuntu"], via = "apt", package = "wget" },
+  { on = ["arch"], via = "pacman", package = "wget" },
 ]
 xcbeautify = [{ on = ["macos"], via = "brew", formula = "xcbeautify" }]
 xcode-build-server = [{ on = ["macos"], via = "brew", formula = "xcode-build-server" }]
 xcodegen = [{ on = ["macos"], via = "brew", formula = "xcodegen" }]
-xdelta = [{ on = ["macos"], via = "brew", formula = "xdelta" }]
+xdelta = [
+  { on = ["macos"], via = "brew", formula = "xdelta" },
+  { on = ["arch"], via = "pacman", package = "xdelta3" },
+]
 zoxide = [
   { on = ["macos"], via = "brew", formula = "zoxide" },
   { on = ["debian", "ubuntu"], via = "apt", package = "zoxide" },
@@ -338,11 +516,20 @@ supervisor = [{ on = ["debian", "ubuntu"], via = "apt", package = "supervisor" }
 vim = [{ on = ["debian", "ubuntu"], via = "apt", package = "vim" }]
 
 # Termux's remaining native packages; nodejs-lts remains a runtime dependency.
-openssh = [{ on = ["termux"], via = "pkg", package = "openssh" }]
-lftp = [{ on = ["termux"], via = "pkg", package = "lftp" }]
+openssh = [
+  { on = ["termux"], via = "pkg", package = "openssh" },
+  { on = ["arch"], via = "pacman", package = "openssh" },
+]
+lftp = [
+  { on = ["termux"], via = "pkg", package = "lftp" },
+  { on = ["arch"], via = "pacman", package = "lftp" },
+]
 proot = [{ on = ["termux"], via = "pkg", package = "proot" }]
 termux-api = [{ on = ["termux"], via = "pkg", package = "termux-api" }]
-zsh-completions = [{ on = ["termux"], via = "pkg", package = "zsh-completions" }]
+zsh-completions = [
+  { on = ["termux"], via = "pkg", package = "zsh-completions" },
+  { on = ["arch"], via = "pacman", package = "zsh-completions" },
+]
 
 # Remaining macOS casks retain their literal Homebrew names.
 omniwm = [{ on = ["macos"], via = "brew", cask = "omniwm", needs = ["tap-nikitabobko"] }]
@@ -350,22 +537,96 @@ hammerspoon = [{ on = ["macos"], via = "brew", cask = "hammerspoon" }]
 betterdisplay = [{ on = ["macos"], via = "brew", cask = "betterdisplay" }]
 blackhole-2ch = [{ on = ["macos"], via = "brew", cask = "blackhole-2ch" }]
 devcleaner = [{ on = ["macos"], via = "brew", cask = "devcleaner" }]
-discord = [{ on = ["macos"], via = "brew", cask = "discord" }]
+discord = [
+  { on = ["macos"], via = "brew", cask = "discord" },
+  { on = ["arch"], via = "pacman", package = "discord" },
+]
 font-sketchybar-app-font = [{ on = ["macos"], via = "brew", cask = "font-sketchybar-app-font", needs = ["tap-felixkratz-formulae"] }]
-font-comic-shanns-mono-nerd-font = [{ on = ["macos"], via = "brew", cask = "font-comic-shanns-mono-nerd-font" }]
-font-meslo-lg-nerd-font = [{ on = ["macos"], via = "brew", cask = "font-meslo-lg-nerd-font" }]
+font-comic-shanns-mono-nerd-font = [
+  { on = ["macos"], via = "brew", cask = "font-comic-shanns-mono-nerd-font" },
+  { on = ["arch"], via = "pacman", package = "otf-comicshanns-nerd" },
+]
+font-meslo-lg-nerd-font = [
+  { on = ["macos"], via = "brew", cask = "font-meslo-lg-nerd-font" },
+  { on = ["arch"], via = "pacman", package = "ttf-meslo-nerd" },
+]
 font-sf-pro = [{ on = ["macos"], via = "brew", cask = "font-sf-pro" }]
-gimp = [{ on = ["macos"], via = "brew", cask = "gimp" }]
-google-chrome = [{ on = ["macos"], via = "brew", cask = "google-chrome" }]
-iina = [{ on = ["macos"], via = "brew", cask = "iina" }]
-ghostty = [{ on = ["macos"], via = "brew", cask = "ghostty" }]
+gimp = [
+  { on = ["macos"], via = "brew", cask = "gimp" },
+  { on = ["arch"], via = "pacman", package = "gimp" },
+]
+google-chrome = [
+  { on = ["macos"], via = "brew", cask = "google-chrome" },
+  { on = ["arch"], arch = ["x86_64"], via = "aur", package = "google-chrome", needs = ["arch-base-devel", "git"] },
+]
+iina = [
+  { on = ["macos"], via = "brew", cask = "iina" },
+  { on = ["arch"], via = "pacman", package = "mpv" },
+]
+ghostty = [
+  { on = ["macos"], via = "brew", cask = "ghostty" },
+  { on = ["arch"], via = "pacman", package = "ghostty" },
+]
 keycastr = [{ on = ["macos"], via = "brew", cask = "keycastr" }]
-localsend = [{ on = ["macos"], via = "brew", cask = "localsend" }]
+localsend = [
+  { on = ["macos"], via = "brew", cask = "localsend" },
+  { on = ["arch"], arch = ["x86_64"], via = "aur", package = "localsend-bin", needs = ["arch-base-devel", "git"] },
+]
 macfuse = [{ on = ["macos"], via = "brew", cask = "macfuse" }]
-obsidian = [{ on = ["macos"], via = "brew", cask = "obsidian" }]
+obsidian = [
+  { on = ["macos"], via = "brew", cask = "obsidian" },
+  { on = ["arch"], via = "pacman", package = "obsidian" },
+]
 sf-symbols = [{ on = ["macos"], via = "brew", cask = "sf-symbols" }]
-slack = [{ on = ["macos"], via = "brew", cask = "slack" }]
+slack = [
+  { on = ["macos"], via = "brew", cask = "slack" },
+  { on = ["arch"], arch = ["x86_64"], via = "aur", package = "slack-desktop", needs = ["arch-base-devel", "git"] },
+]
 spotify = [{ on = ["macos"], via = "brew", cask = "spotify" }]
-tailscale-app = [{ on = ["macos"], via = "brew", cask = "tailscale-app" }]
+tailscale-app = [
+  { on = ["macos"], via = "brew", cask = "tailscale-app" },
+  { on = ["arch"], via = "pacman", package = "tailscale" },
+]
 whatsapp = [{ on = ["macos"], via = "brew", cask = "whatsapp" }]
-zoom = [{ on = ["macos"], via = "brew", cask = "zoom" }]
+zoom = [
+  { on = ["macos"], via = "brew", cask = "zoom" },
+  { on = ["arch"], arch = ["x86_64"], via = "aur", package = "zoom", needs = ["arch-base-devel", "git"] },
+]
+# Arch native packages for runtimes and the Niri desktop. Installing these packages does not enable services.
+arch-base-devel = [{ on = ["arch"], via = "pacman", package = "base-devel" }]
+python = [{ on = ["arch"], via = "pacman", package = "python" }]
+ruby = [{ on = ["arch"], via = "pacman", package = "ruby" }]
+niri = [{ on = ["arch"], via = "pacman", package = "niri", needs = ["xdg-desktop-portal-gtk"] }]
+waybar = [{ on = ["arch"], via = "pacman", package = "waybar", needs = ["otf-font-awesome"] }]
+mako = [{ on = ["arch"], via = "pacman", package = "mako" }]
+fuzzel = [{ on = ["arch"], via = "pacman", package = "fuzzel" }]
+xwayland-satellite = [{ on = ["arch"], via = "pacman", package = "xwayland-satellite" }]
+swaybg = [{ on = ["arch"], via = "pacman", package = "swaybg" }]
+swayidle = [{ on = ["arch"], via = "pacman", package = "swayidle" }]
+swaylock = [{ on = ["arch"], via = "pacman", package = "swaylock" }]
+polkit-gnome = [{ on = ["arch"], via = "pacman", package = "polkit-gnome" }]
+xdg-desktop-portal = [{ on = ["arch"], via = "pacman", package = "xdg-desktop-portal" }]
+xdg-desktop-portal-gtk = [{ on = ["arch"], via = "pacman", package = "xdg-desktop-portal-gtk" }]
+xdg-desktop-portal-gnome = [{ on = ["arch"], via = "pacman", package = "xdg-desktop-portal-gnome", needs = ["xdg-desktop-portal-gtk"] }]
+pipewire = [{ on = ["arch"], via = "pacman", package = "pipewire-pulse", needs = ["wireplumber"] }]
+wireplumber = [{ on = ["arch"], via = "pacman", package = "wireplumber" }]
+pavucontrol = [{ on = ["arch"], via = "pacman", package = "pavucontrol", needs = ["pipewire"] }]
+mesa = [{ on = ["arch"], via = "pacman", package = "mesa" }]
+alsa-lib = [{ on = ["arch"], via = "pacman", package = "alsa-lib" }]
+alsa-ucm-conf = [{ on = ["arch"], via = "pacman", package = "alsa-ucm-conf" }]
+alsa-utils = [{ on = ["arch"], via = "pacman", package = "alsa-utils" }]
+brightnessctl = [{ on = ["arch"], via = "pacman", package = "brightnessctl" }]
+wl-clipboard = [{ on = ["arch"], via = "pacman", package = "wl-clipboard" }]
+xdg-utils = [{ on = ["arch"], via = "pacman", package = "xdg-utils" }]
+xdg-user-dirs = [{ on = ["arch"], via = "pacman", package = "xdg-user-dirs" }]
+thunar = [{ on = ["arch"], via = "pacman", package = "thunar", needs = ["gvfs", "tumbler"] }]
+gvfs = [{ on = ["arch"], via = "pacman", package = "gvfs" }]
+tumbler = [{ on = ["arch"], via = "pacman", package = "tumbler" }]
+thunar-archive-plugin = [{ on = ["arch"], via = "pacman", package = "thunar-archive-plugin", needs = ["thunar", "xarchiver"] }]
+xarchiver = [{ on = ["arch"], via = "pacman", package = "xarchiver" }]
+noto-fonts = [{ on = ["arch"], via = "pacman", package = "noto-fonts" }]
+noto-fonts-emoji = [{ on = ["arch"], via = "pacman", package = "noto-fonts-emoji" }]
+ttf-dejavu = [{ on = ["arch"], via = "pacman", package = "ttf-dejavu" }]
+ttf-liberation = [{ on = ["arch"], via = "pacman", package = "ttf-liberation" }]
+ttf-nerd-fonts-symbols = [{ on = ["arch"], via = "pacman", package = "ttf-nerd-fonts-symbols" }]
+otf-font-awesome = [{ on = ["arch"], via = "pacman", package = "otf-font-awesome" }]

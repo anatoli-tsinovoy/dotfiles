@@ -42,9 +42,12 @@ def main() -> int:
         "--termux-upgraded", action="store_true", help=argparse.SUPPRESS
     )
     parser.add_argument("--force", action="store_true")
+    parser.add_argument("--arch-upgraded", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.termux_upgraded and args.target != "termux":
         parser.error("--termux-upgraded is only valid for Termux")
+    if args.arch_upgraded and args.target != "arch":
+        parser.error("--arch-upgraded is only valid for Arch")
 
     arch = normalize_arch(args.arch)
     container = inside_container() if args.container is None else args.container
@@ -78,6 +81,7 @@ def main() -> int:
             container=container,
             force=args.force,
             termux_upgraded=args.termux_upgraded,
+            arch_upgraded=args.arch_upgraded,
         )
     except (
         CatalogError,
