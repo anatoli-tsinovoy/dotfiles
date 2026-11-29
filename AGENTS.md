@@ -339,8 +339,8 @@ the workspace width and restores its previous width when another tiled window
 joins. Floating windows do not count.
 Auto-fit sets column widths rather than entering fullscreen. When the tiled
 window count changes, it can replace Niri's manual column-maximize state.
-Niri uses natural scrolling for both the mouse and touchpad, with tap-to-click
-disabled.
+Niri uses conventional scrolling for both the mouse and touchpad; tap-to-click
+remains disabled.
 Waybar shows Nerd Font glyphs for workspace apps, network, audio, and battery.
 Hover status glyphs for device names or percentages. Restart Waybar if the
 fonts were installed after it started. Mako honors app-specified timeouts

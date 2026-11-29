@@ -1,11 +1,5 @@
 input {
     mod-key "Super"
-    touchpad {
-        natural-scroll
-    }
-    mouse {
-        natural-scroll
-    }
     warp-mouse-to-focus
 }
 
