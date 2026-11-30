@@ -62,12 +62,13 @@ workspace "15"
 
 spawn-at-startup "waybar"
 spawn-at-startup "mako"
+spawn-at-startup "sh" "-c" "exec sh \"$HOME/.local/bin/arch-desktop-prepare-lock-wallpaper\""
 spawn-at-startup "sh" "-c" "exec python3 \"$HOME/.local/bin/arch-desktop-niri-single-fit\""
 spawn-at-startup "env" "GTK_THEME=Dotfiles-Polkit" "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
 spawn-at-startup "swayidle" "-w" \
-    "timeout" "300" "swaylock -f -c 110034" \
+    "timeout" "300" "sh \"$HOME/.local/bin/arch-desktop-lock\"" \
     "timeout" "600" "niri msg action power-off-monitors" "resume" "niri msg action power-on-monitors" \
-    "before-sleep" "swaylock -f -c 110034"
+    "before-sleep" "sh \"$HOME/.local/bin/arch-desktop-lock\""
 
 // A solid focus-ring background shows through translucent terminals.
 window-rule {
@@ -115,7 +116,7 @@ binds {
     Mod+D { spawn "fuzzel"; }
     Mod+Shift+M { spawn "fuzzel"; }
     Mod+N repeat=false { spawn "makoctl" "dismiss" "--all"; }
-    Mod+Ctrl+Shift+L { spawn "swaylock" "-c" "110034"; }
+    Mod+Ctrl+Shift+L repeat=false { spawn-sh r#"sh "$HOME/.local/bin/arch-desktop-lock""#; }
 
     XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+"; }
     XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"; }

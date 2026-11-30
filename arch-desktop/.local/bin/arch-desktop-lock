@@ -1,0 +1,42 @@
+#!/bin/sh
+set -eu
+
+cache_root=${XDG_CACHE_HOME:-}
+case "$cache_root" in
+  /*) ;;
+  *) cache_root="$HOME/.cache" ;;
+esac
+
+color_scheme=$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null) || color_scheme=
+case "$color_scheme" in
+  "'prefer-light'")
+    background=F3F0DF face=FFFDF5 text=110034
+    palette=light
+    ring=6734CD accent=007D6A error=BD372F
+    key_highlight=110034 backspace_highlight=8B2500
+    ;;
+  *)
+    background=110034 face=1D0947 text=F3F0DF
+    palette=dark
+    ring=6734CD accent=00C8AB error=FF6B6B
+    key_highlight=75FFE3 backspace_highlight=FFD44F
+    ;;
+esac
+
+set --
+image="$cache_root/dotfiles/swaylock/$palette.png"
+if [ -r "$image" ]; then
+  set -- --image "$image" --scaling fill
+fi
+
+exec swaylock --daemonize --color "$background" "$@" \
+  --indicator-radius 64 --indicator-thickness 8 \
+  --font "Noto Sans" --font-size 14 \
+  --inside-color "$face" --inside-clear-color "$face" \
+  --inside-ver-color "$face" --inside-wrong-color "$face" \
+  --ring-color "$ring" --ring-clear-color "$ring" \
+  --ring-ver-color "$accent" --ring-wrong-color "$error" \
+  --text-color "$text" --text-clear-color "$text" \
+  --text-ver-color "$text" --text-wrong-color "$error" \
+  --key-hl-color "$key_highlight" --bs-hl-color "$backspace_highlight" \
+  --separator-color 00000000 --line-uses-inside

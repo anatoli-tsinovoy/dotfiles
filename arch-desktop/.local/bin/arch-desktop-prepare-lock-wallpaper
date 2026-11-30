@@ -1,0 +1,35 @@
+#!/bin/sh
+set -eu
+
+home=${HOME:?}
+source=$home/Pictures/Wallpapers/orbital-portal.png
+[ -f "$source" ] || exit 0
+
+cache_home=${XDG_CACHE_HOME:-}
+case $cache_home in
+    /*) ;;
+    *) cache_home=$home/.cache ;;
+esac
+
+output_dir=$cache_home/dotfiles/swaylock
+mkdir -p "$output_dir"
+
+tmp_dark=
+tmp_light=
+cleanup() {
+    [ -z "$tmp_dark" ] || rm -f "$tmp_dark"
+    [ -z "$tmp_light" ] || rm -f "$tmp_light"
+}
+trap cleanup 0
+trap 'exit 1' HUP INT TERM
+
+tmp_dark=$(mktemp "$output_dir/.dark.XXXXXX")
+tmp_light=$(mktemp "$output_dir/.light.XXXXXX")
+
+magick "$source" -blur 0x18 -fill '#110034' -colorize 30% "PNG:$tmp_dark"
+magick "$source" -blur 0x18 -fill '#F3F0DF' -colorize 30% "PNG:$tmp_light"
+
+mv -fT -- "$tmp_dark" "$output_dir/dark.png"
+tmp_dark=
+mv -fT -- "$tmp_light" "$output_dir/light.png"
+tmp_light=

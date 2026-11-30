@@ -351,6 +351,13 @@ Auto-fit sets column widths rather than entering fullscreen. When the tiled
 window count changes, it can replace Niri's manual column-maximize state.
 Niri uses conventional scrolling for both the mouse and touchpad; tap-to-click
 remains disabled.
+Super+Ctrl+Shift+L locks with swaylock; swayidle uses the same locker after
+five idle minutes and before suspend. The lock screen uses the session's
+light or dark palette and a softly blurred copy of `~/Pictures/Wallpapers/orbital-portal.png`
+when that image is available. The ring only appears on input, with distinct
+keypress and Backspace colors and no divider lines. Niri prepares the cached
+backgrounds at startup; to refresh them after changing the wallpaper, run
+`sh ~/.local/bin/arch-desktop-prepare-lock-wallpaper`.
 Waybar shows Nerd Font glyphs for workspace apps, network, audio, and battery.
 Hover status glyphs for device names or percentages. Restart Waybar if the
 fonts were installed after it started. Mako honors app-specified timeouts
