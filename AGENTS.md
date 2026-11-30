@@ -157,6 +157,7 @@ instructions for **Open in Neovim** and **Show location in Termux** in one app.
 These repository assets are Stow-ignored. On Termux, `./install.sh` stows the
 helper and runs `scripts/termux/install-open-in-neovim.sh` to install the bundled
 `scripts/termux/open-in-neovim/open-in-neovim.apk`.
+The Termux core app is separate from this helper: `./install.sh` does not install or update Termux itself. The [custom Termux app runbook](scripts/termux/termux-app.md) covers the `kitty-graphics` app fork and optional Termux:API accessibility forks; neither APK is installed by `./install.sh`.
 
 The remaining setup steps are Android UI approvals: approve Termux shared-storage
 access, allow APK installation from Termux if prompted, confirm installation,
