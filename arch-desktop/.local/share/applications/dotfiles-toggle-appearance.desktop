@@ -2,7 +2,7 @@
 Type=Application
 Name=Toggle Light/Dark Mode
 Comment=Toggle the desktop light/dark appearance
-Exec=sh -c "value=\\$(gsettings get org.gnome.desktop.interface color-scheme) || exit; case \\$value in *prefer-dark*) mode=prefer-light;; *) mode=prefer-dark;; esac; gsettings set org.gnome.desktop.interface color-scheme \\$mode"
+Exec=sh -c "exec sh ~/.local/bin/arch-desktop-appearance toggle"
 Icon=preferences-desktop-theme
 Terminal=false
 Categories=Settings;DesktopSettings;

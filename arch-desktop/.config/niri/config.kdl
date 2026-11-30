@@ -66,6 +66,7 @@ workspace "15"
 spawn-at-startup "sh" "-c" "wallpaper=\"$HOME/Pictures/Wallpapers/orbital-portal.png\"; [ ! -r \"$wallpaper\" ] || exec swaybg -i \"$wallpaper\" -m fill"
 spawn-at-startup "waybar"
 spawn-at-startup "mako"
+spawn-at-startup "sh" "-c" "exec sh \"$HOME/.local/bin/arch-desktop-appearance\" startup"
 spawn-at-startup "sh" "-c" "exec sh \"$HOME/.local/bin/arch-desktop-prepare-lock-wallpaper\""
 spawn-at-startup "sh" "-c" "exec python3 \"$HOME/.local/bin/arch-desktop-niri-single-fit\""
 spawn-at-startup "env" "GTK_THEME=Dotfiles-Polkit" "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
@@ -114,11 +115,11 @@ window-rule {
 binds {
     Mod+Shift+E { quit; }
     Mod+Shift+Slash { show-hotkey-overlay; }
-    Mod+Space { spawn "fuzzel"; }
+    Mod+Space { spawn-sh r#"sh "$HOME/.local/bin/arch-desktop-fuzzel""#; }
     Mod+Shift+Space { toggle-overview; }
     Mod+Q repeat=false { close-window; }
-    Mod+D { spawn "fuzzel"; }
-    Mod+Shift+M { spawn "fuzzel"; }
+    Mod+D { spawn-sh r#"sh "$HOME/.local/bin/arch-desktop-fuzzel""#; }
+    Mod+Shift+M { spawn-sh r#"sh "$HOME/.local/bin/arch-desktop-fuzzel""#; }
     Mod+N repeat=false { spawn "makoctl" "dismiss" "--all"; }
     Mod+Ctrl+Shift+L repeat=false { spawn-sh r#"sh "$HOME/.local/bin/arch-desktop-lock""#; }
 

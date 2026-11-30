@@ -128,17 +128,22 @@ termux/.termux/colors.properties → ~/.termux/colors.properties
 `detect_target` checks native Termux markers before `uname`; on Linux it uses
 the distribution's `ID` from `os-release`. An unknown ID does not fall through to APT.
 
-## Arch Waybar theme switching
+## Arch light/dark appearance
 
-On Arch, Waybar 0.16.0 follows the system appearance reported by the desktop
-portal, loading the adjacent `style-light.css` in light mode and using `style.css`
-as the dark fallback. If Waybar was already running when this setup was first
-installed, reload it once so it picks up the theme-switching configuration;
-subsequent appearance changes are automatic.
-The Fuzzel applet at `arch-desktop/.local/share/applications/dotfiles-toggle-appearance.desktop` toggles the portal appearance preference.
+Search Fuzzel for **Toggle Light/Dark Mode**. The applet stores the preference
+in `org.gnome.desktop.interface color-scheme`. Waybar 0.16.0 follows it through
+the desktop portal, using `style-light.css` for light and `style.css` otherwise.
+Fuzzel and swaylock read the preference when opened. The applet also switches
+Mako's light mode and sets the Adwaita variant for GTK3 apps such as Thunar;
+Niri reapplies those two settings at login. Use the applet rather than changing
+`color-scheme` alone to keep all components in sync. The Polkit agent retains
+its dedicated GTK theme.
 
 Waybar's 36 px height and 2 px top margin reserve 38 px together. Keep that
 sum unchanged when resizing the bar to preserve Niri's tiled window area.
+Waybar's Tern workspace glyph uses a small stowed font built from the same SVG
+as OmniWM. Rebuild it with `uv run scripts/linux/build-waybar-tern-font.py`
+after changing the SVG.
 
 ## Arch Niri Polkit authentication prompt
 

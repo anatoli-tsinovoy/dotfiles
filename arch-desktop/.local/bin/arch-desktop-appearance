@@ -1,0 +1,38 @@
+#!/bin/sh
+set -eu
+
+schema=org.gnome.desktop.interface
+
+appearance_mode() {
+    scheme=$(gsettings get "$schema" color-scheme)
+    case "$scheme" in
+        "'prefer-light'") printf '%s\n' light ;;
+        *) printf '%s\n' dark ;;
+    esac
+}
+
+apply_appearance() {
+    gsettings set "$schema" color-scheme "prefer-$1"
+    case "$1" in
+        light) gsettings set "$schema" gtk-theme Adwaita; makoctl mode -a light ;;
+        dark) gsettings set "$schema" gtk-theme Dotfiles-Adwaita-Dark; makoctl mode -r light ;;
+    esac
+}
+
+case "${1:-}" in
+    mode) appearance_mode ;;
+    startup)
+        mode=$(appearance_mode)
+        gdbus wait --session --timeout 5 org.freedesktop.Notifications
+        apply_appearance "$mode"
+        ;;
+    toggle)
+        mode=$(appearance_mode)
+        case "$mode" in
+            light) mode=dark ;;
+            dark) mode=light ;;
+        esac
+        apply_appearance "$mode"
+        ;;
+    *) printf 'Usage: %s {mode|startup|toggle}\n' "$0" >&2; exit 2 ;;
+esac

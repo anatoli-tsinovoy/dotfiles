@@ -1,0 +1,19 @@
+#!/bin/sh
+
+if mode=$(sh "$HOME/.local/bin/arch-desktop-appearance" mode 2>/dev/null) &&
+    [ "$mode" = light ]; then
+    exec fuzzel \
+        --background-color=f3f0dff2 \
+        --text-color=110034ff \
+        --prompt-color=009a81ff \
+        --placeholder-color=6734cdff \
+        --input-color=110034ff \
+        --match-color=6734cdff \
+        --selection-color=330d81ff \
+        --selection-text-color=f3f0dfff \
+        --selection-match-color=009a81ff \
+        --border-color=330d81ff \
+        "$@"
+fi
+
+exec fuzzel "$@"

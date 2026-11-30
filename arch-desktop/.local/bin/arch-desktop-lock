@@ -7,9 +7,9 @@ case "$cache_root" in
   *) cache_root="$HOME/.cache" ;;
 esac
 
-color_scheme=$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null) || color_scheme=
-case "$color_scheme" in
-  "'prefer-light'")
+mode=$(sh "$HOME/.local/bin/arch-desktop-appearance" mode) || mode=dark
+case "$mode" in
+  light)
     background=F3F0DF face=FFFDF5 text=110034
     palette=light
     ring=6734CD accent=007D6A error=BD372F

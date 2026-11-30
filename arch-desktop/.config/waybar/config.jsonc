@@ -39,7 +39,8 @@
       "app_id<google-chrome>": "\uf268",
       "app_id<chrome-.*> title<.*YouTube.*>": "\uf167",
       "app_id<chrome-.*> title<.*Spotify.*>": "\uf1bc",
-      "app_id<chrome-.*> title<.*WhatsApp.*>": "\uf232"
+      "app_id<chrome-.*> title<.*WhatsApp.*>": "\uf232",
+      "app_id<so\\.stencil\\.tern>": "<span font_family='Dotfiles Tern Glyph'>\ue000</span>"
     }
   },
   "niri/window": {

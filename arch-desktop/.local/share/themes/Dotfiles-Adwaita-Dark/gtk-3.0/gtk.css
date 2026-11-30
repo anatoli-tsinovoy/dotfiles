@@ -1,0 +1,2 @@
+/* Make GTK3's built-in dark variant selectable via the desktop gtk-theme setting. */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
