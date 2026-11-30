@@ -237,7 +237,9 @@ Without a terminal on stdin, missing apps are only reported. Add apps to the `ap
 ## Tern
 
 Tern is an invite-only download with no package-manager source, so the user installs it by hand
-(macOS: `Tern.app`, with `~/.local/bin/tern` linking to `Tern.app/Contents/MacOS/tern`).
+(macOS: `Tern.app`, with `~/.local/bin/tern` linking to `Tern.app/Contents/MacOS/tern`; on Arch,
+the stowed Fuzzel `Tern` entry launches `~/.local/bin/tern`, so place the extracted Linux executable
+there).
 The `apply-tern-settings` step runs on macOS and Linux only when `tern` is on PATH, and needs `jq`.
 
 - Config dir: the parent of `tern plugin dir`, which honours `$TERN_CONFIG_DIR` and Tern's per-OS

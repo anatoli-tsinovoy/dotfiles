@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Tern
+Exec=sh -c "exec ~/.local/bin/tern"
+Terminal=false
+Categories=Development;
