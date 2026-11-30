@@ -365,7 +365,8 @@ Waybar shows Nerd Font glyphs for workspace apps, network, audio, and battery.
 Hover status glyphs for device names or percentages. Restart Waybar if the
 fonts were installed after it started. Mako honors app-specified timeouts
 and defaults to five seconds; Super+N dismisses notifications immediately.
-Spotify, WhatsApp, and YouTube open as Chrome app windows.
+Super+G opens regular Chrome; Super+V opens only the WhatsApp Web Chrome app
+window. Spotify and YouTube open as Chrome app windows.
 There is no equalize-all-columns binding or equivalent for macOS-only app
 integrations. Verify monitor routing, media keys, locking, and suspend on
 hardware.

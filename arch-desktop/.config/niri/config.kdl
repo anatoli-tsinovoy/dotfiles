@@ -198,10 +198,10 @@ binds {
     Mod+T { spawn-sh r#"bash "$HOME/.local/bin/arch-desktop-focus-or-launch" 'ghostty' 'Ghostty' ghostty"#; }
     Mod+Shift+T { spawn "ghostty" "--window-save-state=never" "--title=tmux-init" "-e" "bash" "-lc" "exec tmux new-session -A -s init"; }
     Mod+Shift+Escape { spawn "ghostty" "--window-save-state=never" "--title=btop" "-e" "btop"; }
-    Mod+G { spawn-sh r#"bash "$HOME/.local/bin/arch-desktop-focus-or-launch" 'chrome' 'Google Chrome|Chromium' google-chrome-stable"#; }
+    Mod+G { spawn-sh r#"bash "$HOME/.local/bin/arch-desktop-focus-or-launch" '^(google-chrome|chromium)$' '' google-chrome-stable --new-window"#; }
     Mod+S { spawn-sh r#"bash "$HOME/.local/bin/arch-desktop-focus-or-launch" 'slack' 'Slack' slack"#; }
     Mod+M { spawn-sh r#"bash "$HOME/.local/bin/arch-desktop-focus-or-launch" 'spotify' 'Spotify' google-chrome-stable --app=https://open.spotify.com"#; }
-    Mod+V { spawn-sh r#"bash "$HOME/.local/bin/arch-desktop-focus-or-launch" 'whatsapp' 'WhatsApp' google-chrome-stable --app=https://web.whatsapp.com"#; }
+    Mod+V { spawn-sh r#"bash "$HOME/.local/bin/arch-desktop-focus-or-launch" '^chrome-web\.whatsapp\.com__-' '' google-chrome-stable --app=https://web.whatsapp.com"#; }
     Mod+Y { spawn-sh r#"bash "$HOME/.local/bin/arch-desktop-focus-or-launch" 'youtube' 'YouTube' google-chrome-stable --app=https://www.youtube.com"#; }
     Mod+F { spawn-sh r#"bash "$HOME/.local/bin/arch-desktop-focus-or-launch" 'thunar' 'Thunar' thunar"#; }
     Mod+Shift+O { spawn-sh r#"ghostty --window-save-state=never --title=ssh-tunnel -e bash -lc 'exec "$HOME/.local/bin/arch-desktop-ssh-tunnel"'"#; }
