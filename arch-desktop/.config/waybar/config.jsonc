@@ -11,7 +11,15 @@
   "modules-center": ["niri/window"],
   "modules-right": ["network", "pulseaudio#device", "pulseaudio", "battery", "tray", "clock"],
   "niri/workspaces": {
-    "format": "{value} <span size='x-large'>{windows}</span>",
+    "format": "{icon} <span size='x-large'>{windows}</span>",
+    "format-icons": {
+      "10": "a",
+      "11": "b",
+      "12": "c",
+      "13": "d",
+      "14": "e",
+      "15": "f"
+    },
     "sort-by-name": true,
     "display-condition": "only-populated",
     "window-rewrite-default": "\uf2d0",

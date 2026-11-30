@@ -63,6 +63,7 @@ workspace "13"
 workspace "14"
 workspace "15"
 
+spawn-at-startup "sh" "-c" "wallpaper=\"$HOME/Pictures/Wallpapers/orbital-portal.png\"; [ ! -r \"$wallpaper\" ] || exec swaybg -i \"$wallpaper\" -m fill"
 spawn-at-startup "waybar"
 spawn-at-startup "mako"
 spawn-at-startup "sh" "-c" "exec sh \"$HOME/.local/bin/arch-desktop-prepare-lock-wallpaper\""
@@ -155,7 +156,7 @@ binds {
     Mod+Equal { set-column-width "+5%"; }
     Mod+Shift+Minus { set-window-height "-5%"; }
     Mod+Shift+Equal { set-window-height "+5%"; }
-    Mod+Ctrl+Up { fullscreen-window; }
+    Mod+Ctrl+Up { maximize-column; }
     Mod+Ctrl+F { maximize-column; }
     Mod+Ctrl+M { maximize-window-to-edges; }
     Mod+Ctrl+V { toggle-window-floating; }

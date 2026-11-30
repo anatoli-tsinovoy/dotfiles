@@ -352,8 +352,12 @@ the workspace width and restores its previous width when another tiled window
 joins. Floating windows do not count.
 Auto-fit sets column widths rather than entering fullscreen. When the tiled
 window count changes, it can replace Niri's manual column-maximize state.
-Niri uses conventional scrolling for both the mouse and touchpad; tap-to-click
-remains disabled.
+Super+Ctrl+Up toggles full column width without hiding Waybar or removing gaps;
+Ctrl+Enter is left to terminal apps rather than toggling Ghostty fullscreen.
+In an already-running Ghostty instance, reload its config with Ctrl+Shift+,
+to apply the unbind without closing terminal sessions.
+Niri keeps conventional scrolling direction for both the mouse and touchpad; the
+touchpad scroll distance is 65% of the default, and tap-to-click remains disabled.
 Super+Ctrl+Shift+L locks with swaylock; swayidle uses the same locker after
 five idle minutes and before suspend. The lock screen uses the session's
 light or dark palette and a softly blurred copy of `~/Pictures/Wallpapers/orbital-portal.png`
@@ -362,6 +366,7 @@ keypress and Backspace colors and no divider lines. Niri prepares the cached
 backgrounds at startup; to refresh them after changing the wallpaper, run
 `sh ~/.local/bin/arch-desktop-prepare-lock-wallpaper`.
 Waybar shows Nerd Font glyphs for workspace apps, network, audio, and battery.
+The bar labels workspaces 10–15 as a–f without changing their shortcuts.
 Hover status glyphs for device names or percentages. Restart Waybar if the
 fonts were installed after it started. Mako honors app-specified timeouts
 and defaults to five seconds; Super+N dismisses notifications immediately.

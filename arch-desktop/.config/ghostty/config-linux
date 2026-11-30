@@ -4,4 +4,5 @@ font-size = 12
 window-decoration = none
 keybind = super+left=unbind
 keybind = super+right=unbind
+keybind = ctrl+enter=unbind
 command = /usr/bin/zsh -l
