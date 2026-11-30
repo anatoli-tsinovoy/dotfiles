@@ -1,6 +1,6 @@
 * {
   font-family: "MesloLGS Nerd Font Mono", "Noto Sans", sans-serif;
-  font-size: 11px;
+  font-size: 13px;
   min-height: 0;
 }
 
@@ -63,7 +63,7 @@ window#waybar {
 #network,
 #pulseaudio,
 #battery {
-  font-size: 18px;
+  font-size: 20px;
 }
 
 #network.disconnected,

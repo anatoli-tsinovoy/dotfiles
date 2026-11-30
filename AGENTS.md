@@ -137,6 +137,9 @@ installed, reload it once so it picks up the theme-switching configuration;
 subsequent appearance changes are automatic.
 The Fuzzel applet at `arch-desktop/.local/share/applications/dotfiles-toggle-appearance.desktop` toggles the portal appearance preference.
 
+Waybar's 36 px height and 2 px top margin reserve 38 px together. Keep that
+sum unchanged when resizing the bar to preserve Niri's tiled window area.
+
 ## Arch Niri Polkit authentication prompt
 
 Niri starts `/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1` with
