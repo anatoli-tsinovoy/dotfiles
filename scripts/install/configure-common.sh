@@ -237,7 +237,7 @@ configure_setup_agent_reports_plugin() {
 
 configure_apply_tern_settings() {
   local repo_settings="$DOTFILES_ROOT/tern/settings.json"
-  local plugins dir live merged
+  local plugins dir live merged target="${DOTFILES_TARGET:-}"
 
   if ! command -v tern &>/dev/null; then
     configure_log_skip "tern not on PATH; skipping Tern settings"
@@ -253,7 +253,7 @@ configure_apply_tern_settings() {
   mkdir -p "$dir"
   [[ -f "$live" ]] || echo '{}' >"$live"
 
-  merged="$(jq -s '.[0] * .[1]' "$live" "$repo_settings")"
+  merged="$(jq -s --arg target "$target" '.[0] * .[1] * (if $target == "arch" then {shell: "/usr/bin/zsh"} else {} end)' "$live" "$repo_settings")"
   printf '%s\n' "$merged" >"$live"
   configure_log_ok "Tern settings merged from tern/settings.json"
 
