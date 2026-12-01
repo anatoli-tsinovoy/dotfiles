@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # macOS defaults configuration
-# Run with: ./shims/macos/macos-defaults.sh
+# Run with: ./scripts/macos/macos-defaults.sh
 #
 # Based on actual preferences extracted from the system.
 # Only includes persistent settings, not ephemeral state.
@@ -21,16 +21,16 @@ echo "Configuring macOS defaults..."
 # Disable press-and-hold for accents, enable key repeat
 defaults write NSGlobalDomain ApplePressAndHoldEnabled -bool false
 
-# Fast key repeat rate (lower = faster)
-defaults write NSGlobalDomain KeyRepeat -int 2
+# Fastest key repeat rate
+defaults write NSGlobalDomain KeyRepeat -int 1
 
 # Short delay before key repeat starts (lower = shorter)
-defaults write NSGlobalDomain InitialKeyRepeat -int 35
+defaults write NSGlobalDomain InitialKeyRepeat -int 15
 
 # Full keyboard access for all controls (Tab through all UI elements)
 defaults write NSGlobalDomain AppleKeyboardUIMode -int 1
 
-# Use F1, F2, etc. as standard function keys
+# Use F1, F2, etc. as standard function keys; hold Fn for special features
 defaults write NSGlobalDomain com.apple.keyboard.fnState -bool true
 
 # Disable all auto-correction nonsense
@@ -45,8 +45,8 @@ defaults write NSGlobalDomain WebAutomaticSpellingCorrectionEnabled -bool false
 # Trackpad & Mouse                                                            #
 ###############################################################################
 
-# Disable "natural" (reverse) scrolling
-defaults write NSGlobalDomain com.apple.swipescrolldirection -bool false
+# Enable natural scrolling
+defaults write NSGlobalDomain com.apple.swipescrolldirection -bool true
 
 # Disable force click
 defaults write NSGlobalDomain com.apple.trackpad.forceClick -bool false

@@ -1,10 +1,4 @@
 [packages]
-# Homebrew taps remain explicit nodes so sourced formulae retain provenance and trust.
-tap-anomalyco = [{ on = ["macos"], via = "brew", tap = "anomalyco/tap", trusted = true }]
-tap-felixkratz-formulae = [{ on = ["macos"], via = "brew", tap = "felixkratz/formulae", url = "https://github.com/FelixKratz/homebrew-formulae", trusted = true }]
-tap-grishka = [{ on = ["macos"], via = "brew", tap = "grishka/grishka", trusted = true }]
-tap-nikitabobko = [{ on = ["macos"], via = "brew", tap = "nikitabobko/tap", trusted = true }]
-tap-oven-sh-bun = [{ on = ["macos"], via = "brew", tap = "oven-sh/bun", trusted = true }]
 
 # Base commands. macOS git/curl/unzip are provided by the operating system.
 ca-certificates = [
@@ -181,7 +175,7 @@ uv = [
   { on = ["arch"], via = "pacman", package = "uv" },
 ]
 bun = [
-  { on = ["macos"], via = "brew", formula = "oven-sh/bun/bun", needs = ["tap-oven-sh-bun"] },
+  { on = ["macos"], via = "brew", formula = "homebrew/core/bun" },
   { on = ["debian", "ubuntu", "fedora"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_bun", needs = ["curl", "unzip", "prepare-local"] },
   { on = ["arch"], via = "pacman", package = "bun" },
 ]
@@ -531,19 +525,16 @@ zsh-completions = [
   { on = ["arch"], via = "pacman", package = "zsh-completions" },
 ]
 
-# Remaining macOS casks retain their literal Homebrew names.
-omniwm = [{ on = ["macos"], via = "brew", cask = "omniwm", needs = ["tap-nikitabobko"] }]
+omniwm = [{ on = ["macos"], via = "brew", cask = "homebrew/cask/omniwm" }]
 hammerspoon = [{ on = ["macos"], via = "brew", cask = "hammerspoon" }]
 betterdisplay = [{ on = ["macos"], via = "brew", cask = "betterdisplay" }]
 blackhole-2ch = [{ on = ["macos"], via = "brew", cask = "blackhole-2ch" }]
-devcleaner = [{ on = ["macos"], via = "brew", cask = "devcleaner" }]
 discord = [
   { on = ["macos"], via = "brew", cask = "discord" },
   { on = ["arch"], via = "pacman", package = "discord" },
 ]
-font-sketchybar-app-font = [{ on = ["macos"], via = "brew", cask = "font-sketchybar-app-font", needs = ["tap-felixkratz-formulae"] }]
+font-sketchybar-app-font = [{ on = ["macos"], via = "brew", cask = "homebrew/cask/font-sketchybar-app-font" }]
 font-comic-shanns-mono-nerd-font = [
-  { on = ["macos"], via = "brew", cask = "font-comic-shanns-mono-nerd-font" },
   { on = ["arch"], via = "pacman", package = "otf-comicshanns-nerd" },
 ]
 font-meslo-lg-nerd-font = [
