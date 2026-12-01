@@ -45,8 +45,8 @@ defaults write NSGlobalDomain WebAutomaticSpellingCorrectionEnabled -bool false
 # Trackpad & Mouse                                                            #
 ###############################################################################
 
-# Enable natural scrolling
-defaults write NSGlobalDomain com.apple.swipescrolldirection -bool true
+# Disable natural scrolling (conventional scroll direction)
+defaults write NSGlobalDomain com.apple.swipescrolldirection -bool false
 
 # Disable force click
 defaults write NSGlobalDomain com.apple.trackpad.forceClick -bool false
