@@ -402,3 +402,9 @@ if [[ -z "$IS_OMP_COMMAND_SHELL" && -f "$ZSH_PLUGIN_DIR/zsh-syntax-highlighting/
 fi
 
 setopt interactivecomments
+
+# Run once in a fully initialized shell, only for panes created by the applet.
+if [[ "${TERMUX_OMP_POMP_ONCE:-}" == 1 ]] && is_termux; then
+  unset TERMUX_OMP_POMP_ONCE
+  pomp
+fi

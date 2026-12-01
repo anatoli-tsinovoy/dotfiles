@@ -155,50 +155,75 @@ so other GTK applications are unchanged. Theme changes take effect when the
 agent starts in the next Niri session; keep its trusted UI, PAM flow, identities,
 details, and authentication behavior intact.
 
-## Android file actions in Termux
+## Android apps in Termux
 
-`scripts/termux/open-in-neovim/` contains the bundled APK, source, and build
-instructions for **Open in Neovim** and **Show location in Termux** in one app.
-These repository assets are Stow-ignored. On Termux, `./install.sh` stows the
-helper and runs `scripts/termux/install-open-in-neovim.sh` to install the bundled
-`scripts/termux/open-in-neovim/open-in-neovim.apk`.
-The Termux core app is separate from this helper: `./install.sh` does not install or update Termux itself. The [custom Termux app runbook](scripts/termux/termux-app.md) covers the `kitty-graphics` app fork and optional Termux:API accessibility forks; neither APK is installed by `./install.sh`.
+`scripts/termux/open-in-neovim/` and `scripts/termux/termux-omp/` contain
+separate bundled APKs, sources, and build instructions; both are Stow-ignored.
+On Termux, `./install.sh` stows the helpers and opens separate Android
+installers for **Open in Neovim** and **omp**. The Termux core app is
+separate: bootstrap does not install or update it. The [custom Termux app
+runbook](scripts/termux/termux-app.md) covers the `kitty-graphics` app fork and
+optional Termux:API accessibility forks; neither APK is installed by bootstrap.
 
-The remaining setup steps are Android UI approvals: approve Termux shared-storage
-access, allow APK installation from Termux if prompted, confirm installation,
-and tap **Open** to approve the app's automatic `RUN_COMMAND` permission request.
-The installer cannot silently install apps or grant Android permissions.
-`scripts/termux/setup-storage.sh` runs native storage setup only when `~/storage`
-is absent; existing storage trees are never rebuilt. Missing access opens the
-Android permission settings instead.
+The Android installation and `RUN_COMMAND` approvals remain user actions; the
+installer cannot silently install apps or grant Android permissions. In an
+interactive bootstrap the app prompts are serialized: finish or cancel each
+Android installation, return to Termux, and press Enter before the next app is
+opened. Cancelling stops setup before another installer opens. Non-interactive
+bootstrap skips the omp installer; run
+`scripts/termux/install-termux-omp.sh` from an interactive Termux session to
+install it later. `scripts/termux/setup-storage.sh` runs native storage setup
+only when `~/storage` is absent; existing storage trees are never rebuilt.
+Missing access opens Android permission settings instead.
 
-Setup enables `allow-external-apps` while preserving existing settings in a
-regular properties file. Native Termux ignores symlinked `termux.properties`;
-setup migrates such settings without overwriting the symlink target. Reloading
-is performed with Termux in the foreground. External-app access permits arbitrary
-Termux commands, so grant `RUN_COMMAND` only to trusted apps.
+Both installers enable `allow-external-apps` while preserving existing settings
+in a regular properties file. Native Termux ignores symlinked
+`termux.properties`; setup migrates such settings without overwriting the
+symlink target. Reloading is performed with Termux in the foreground.
+`RUN_COMMAND` permits trusted companion apps to run commands as the Termux user;
+grant it only to these trusted apps.
 
-Normal device bootstrap needs no APK copying, SDK/JDK, or SSH. Maintainers rebuild
-the app on a machine with a JDK and Android SDK platform/build-tools:
+Normal device bootstrap needs no APK copying, SDK/JDK, or SSH. Maintainers build
+the APKs on a host with a JDK and Android SDK platform/build-tools. Both build
+scripts share `scripts/termux/build-android-app.sh`:
+
 ```sh
 ANDROID_HOME=/path/to/Android/Sdk scripts/termux/open-in-neovim/build.sh
+ANDROID_HOME=/path/to/Android/Sdk scripts/termux/termux-omp/build.sh
 ```
-The build output and persistent signing key/password live under
-`${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/open-in-neovim/`. Keep the signing key
-and its matching `.keystore.pass` outside the repository for upgrades. After
-changing app source, run `build.sh` to rebuild and refresh the bundled
-`scripts/termux/open-in-neovim/open-in-neovim.apk`.
 
-The app passes original shared-storage paths to
-`termux/.local/bin/termux-open-in-neovim` through Termux's `RUN_COMMAND` API; it
-does not copy files into Downloads. In a file manager's Open with or Share menu:
+Open in Neovim retains Android API 26 minimum, target API 28, and its existing
+signing cache at `${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/open-in-neovim/`.
+`omp` companion builds with compile SDK 35, target SDK 34, and minimum API 26. Its APK
+is refreshed at `scripts/termux/termux-omp/termux-omp.apk`; its distinct
+persistent signing key and password live under
+`${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/termux-omp/`. Keep each app's key and
+matching `.keystore.pass` outside the repository to preserve upgrades.
 
-- **Open in Neovim** edits the original; quitting leaves a shell in its parent.
-- **Show location in Termux** prints the resolved original path and opens a shell
-  in its parent directory without starting or requiring Neovim.
+Open in Neovim passes original shared-storage paths to
+`termux/.local/bin/termux-open-in-neovim` through Termux's `RUN_COMMAND` API and
+does not copy files into Downloads. **Open in Neovim** edits the original;
+**Show location in Termux** prints its resolved path and opens a shell in its
+parent without starting Neovim. Private/cloud providers that expose only a
+`content://` URI show the URI and an explanation without importing a copy.
 
-Private/cloud providers may expose only a `content://` URI with no accessible
-path. Those show the URI and an explanation in Termux, without importing a copy.
+The `omp` companion requires the modern Termux `RUN_COMMAND` named-shell API: source
+support is present in official `v0.119.0-beta.1` and newer nightly/beta builds,
+and in the verified `0.118.3-kitty.9` fork. Older Termux versions are not
+guaranteed to support it. The app uses `RUN_COMMAND` to open/focus a named
+Termux session, `OMP Workspace`, running tmux session `pomp` on the dedicated
+`tmux -L termux-omp` socket. Its **New OMP session** shortcut requests a new
+shell-backed window. Install the Termux `tmux` package and `omp` command
+separately; bootstrap supplies tmux but does not install OMP. Do not attach this
+workspace through the default tmux socket.
+
+`Share to OMP` and `Share to new OMP` copy shared text or file paths to the
+Android clipboard and open the requested workspace mode; payloads are never
+auto-pasted or executed. Generated/inaccessible shared files are privately
+staged under `$HOME/.cache/termux-omp/shares`, not Downloads. Failed imports clean
+their temporary files; successful staged files are pruned after one week during
+a later import and may also be removed manually. The app declares Android
+Internet access only for capability-protected `127.0.0.1` stream fallback.
 
 ## OmniWM and Hammerspoon
 

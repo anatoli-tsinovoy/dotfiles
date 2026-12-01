@@ -30,6 +30,20 @@ configure_setup_termux_storage() {
 }
 
 configure_install_termux_open_in_neovim() {
+  local wait_for_approval=0
   configure_log_info "Installing Open in Neovim Android app..."
-  bash "$DOTFILES_ROOT/scripts/termux/install-open-in-neovim.sh"
+  if [[ -t 0 ]]; then
+    wait_for_approval=1
+  fi
+  TERMUX_INSTALL_WAIT_FOR_APPROVAL="$wait_for_approval" \
+    bash "$DOTFILES_ROOT/scripts/termux/install-open-in-neovim.sh"
+}
+
+configure_install_termux_omp() {
+  if [[ ! -t 0 ]]; then
+    configure_log_warn "Skipping the omp Android installer in non-interactive setup; run scripts/termux/install-termux-omp.sh from an interactive Termux session."
+    return 0
+  fi
+  configure_log_info "Installing omp Android app..."
+  bash "$DOTFILES_ROOT/scripts/termux/install-termux-omp.sh"
 }

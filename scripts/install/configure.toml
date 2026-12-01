@@ -89,6 +89,9 @@ setup-termux-storage = [
 install-termux-open-in-neovim = [
   { on = ["termux"], file = "scripts/install/configure-termux.sh", function = "configure_install_termux_open_in_neovim", needs = ["setup-termux-storage"] },
 ]
+install-termux-omp = [
+  { on = ["termux"], file = "scripts/install/configure-termux.sh", function = "configure_install_termux_omp", needs = ["install-termux-open-in-neovim", "stow-termux", "stow-zsh", "tmux", "curl"], after_packages = true },
+]
 setup-tailscale-et = [
   { on = ["macos"], file = "scripts/install/configure-common.sh", function = "configure_setup_tailscale_et", needs = ["setup-chrome-pwas"] },
   { on = ["debian", "ubuntu"], file = "scripts/install/configure-common.sh", function = "configure_setup_tailscale_et", needs = ["stow-linux-shims"] },
