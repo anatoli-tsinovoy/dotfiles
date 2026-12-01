@@ -1249,7 +1249,6 @@ id = "toggleShellWidget.wifi"
 binding = "Unassigned"
 id = "toggleShellWidget.workspaces"
 
-# OmniWM subtracts the built-in display's 32 pt menu-bar inset from this value.
 [[monitorGapOverrides]]
 id = "4B159812-6657-4E80-BBE0-CE29399F8C82"
 monitorDisplayUUID = "37D8832A-2D66-02CA-B9F7-8F30A301B230"
