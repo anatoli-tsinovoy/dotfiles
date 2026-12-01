@@ -21,8 +21,8 @@ echo "Configuring macOS defaults..."
 # Disable press-and-hold for accents, enable key repeat
 defaults write NSGlobalDomain ApplePressAndHoldEnabled -bool false
 
-# Fastest key repeat rate
-defaults write NSGlobalDomain KeyRepeat -int 1
+# Repeat held keys about every 30 ms
+defaults write NSGlobalDomain KeyRepeat -int 2
 
 # Short delay before key repeat starts (lower = shorter)
 defaults write NSGlobalDomain InitialKeyRepeat -int 15
@@ -295,8 +295,14 @@ if ! write_universalaccess; then
     echo "macOS refused com.apple.universalaccess. In the System Settings window that opened, enable Full Disk Access for ${terminal_app}."
     while true; do
       read -r -p "Press Enter to retry, or type 's' to skip: " reply || reply=s
-      [[ "$reply" == [sS]* ]] && { echo "Skipping accessibility defaults."; break; }
-      write_universalaccess && { echo "Accessibility defaults applied."; break; }
+      [[ "$reply" == [sS]* ]] && {
+        echo "Skipping accessibility defaults."
+        break
+      }
+      write_universalaccess && {
+        echo "Accessibility defaults applied."
+        break
+      }
       echo "Still refused. If access is already enabled, the running terminal may need a relaunch: type 's' to skip, quit and reopen the terminal, then rerun this script."
     done
   else
