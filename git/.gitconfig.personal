@@ -1,3 +1,7 @@
 [user]
 	name = Anatoli Tsinovoy
 	email = anatoli.tsinovoy@gmail.com
+
+[url "git@github-personal:"]
+	insteadOf = git@github.com:
+	insteadOf = ssh://git@github.com/

@@ -148,6 +148,37 @@ configure_run_stow() {
   stow "$@"
 }
 
+configure_setup_personal_github_ssh() (
+  umask 077
+  local dir="$HOME/.ssh" config="$HOME/.ssh/config"
+  local include='Include ~/.ssh/config.d/dotfiles-github.conf' tmp
+
+  if [[ -L "$dir" || -L "$dir/config.d" || -L "$config" || ( -e "$config" && ! -f "$config" ) ]]; then
+    configure_log_warn "Expected real directories and a regular config under $dir; leaving SSH setup untouched."
+    return 1
+  fi
+
+  mkdir -p "$dir/config.d" || return
+  stow --no-folding -d "$DOTFILES_ROOT" -t "$HOME" ssh || return
+  if [[ -f "$config" ]] && awk -v include="$include" '
+    tolower($0) ~ /^[[:space:]]*(host|match)[[:space:]=]/ { exit }
+    $0 == include { found = 1; exit }
+    END { exit !found }
+  ' "$config"; then
+    return 0
+  fi
+
+  tmp="$(mktemp "$dir/.config.XXXXXX")" || return
+  trap 'rm -f "$tmp"' EXIT
+  if [[ -f "$config" ]]; then
+    cp -p "$config" "$tmp" || return
+    { printf '%s\n' "$include" && cat "$config"; } >"$tmp" || return
+  else
+    printf '%s\n' "$include" >"$tmp" || return
+  fi
+  mv "$tmp" "$config"
+)
+
 configure_setup_zsh_plugins() {
   local plugins_dir="${XDG_DATA_HOME:-$HOME/.local/share}/zsh/plugins"
   local plugin_spec plugin plugin_dir repo
@@ -265,6 +296,7 @@ configure_apply_tern_settings() {
 configure_stow_common() {
   configure_log_info "Stowing common dotfiles..."
   configure_run_stow -t "$HOME" nvim git omp glow tmux
+  configure_setup_personal_github_ssh
 }
 
 configure_stow_zsh() {
