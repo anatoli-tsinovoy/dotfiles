@@ -1,7 +1,5 @@
 [user]
-	name = Anatoli Tsinovoy
-	email = anatoli.tsinovoy@gmail.com
-	editor = vim
+	useConfigOnly = true
 
 [alias]
   lg = log --graph --pretty=format:'%C(yellow)%h%Creset -%C(red)%d%Creset %s %C(green)(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit
@@ -79,3 +77,12 @@
   path = ~/.gitconfig.local
 [safe]
 	directory = /root/DrawRecog
+
+# Machine-local default identity; not managed by the installer.
+[include]
+	path = ~/.gitconfig.work
+
+[includeIf "gitdir:~/personal/"]
+	path = ~/.gitconfig.personal
+[includeIf "gitdir:~/dotfiles/"]
+	path = ~/.gitconfig.personal
