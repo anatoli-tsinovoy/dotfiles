@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=btop++
+GenericName=System Monitor
+Comment=Monitor CPU, memory, disks, network, and processes
+Exec=ghostty --window-save-state=never --title=btop -e btop
+TryExec=btop
+Icon=btop
+Terminal=false
+Categories=System;Monitor;
+Keywords=system;process;task;
