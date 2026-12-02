@@ -298,6 +298,7 @@ awslogin() {
     return
   fi
 
+  export AWS_DEFAULT_REGION=$(aws configure get region)
   credentials="$(aws configure export-credentials --profile "$profile" --format env)" || return
 
   # Logout clears the shared SSO cache; the exported session remains valid only in this shell.
