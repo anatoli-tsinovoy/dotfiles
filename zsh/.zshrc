@@ -408,3 +408,4 @@ setopt interactivecomments
 if [[ -f "$HOME/.zshrc.work" && -r "$HOME/.zshrc.work" ]]; then
   source "$HOME/.zshrc.work"
 fi
+
