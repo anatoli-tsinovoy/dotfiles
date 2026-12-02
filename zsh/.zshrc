@@ -408,3 +408,8 @@ if [[ "${TERMUX_OMP_POMP_ONCE:-}" == 1 ]] && is_termux; then
   unset TERMUX_OMP_POMP_ONCE
   pomp
 fi
+
+# === Private work overlay ===
+if [[ -f "$HOME/.zshrc.work" && -r "$HOME/.zshrc.work" ]]; then
+  source "$HOME/.zshrc.work"
+fi
