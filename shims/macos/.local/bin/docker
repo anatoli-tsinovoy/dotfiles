@@ -5,7 +5,7 @@
 set -euo pipefail
 
 docker_like_ps() {
-  podman container ls "$@" --format json |
+  podman "$@" |
     jq -r -c '
     # ----- helpers that act on "." and are used via piping -----
     def short12:
@@ -76,41 +76,40 @@ docker_like_ps() {
     }'
 }
 
-# Intercept: docker container ls --all --format json
-if [[ "${1-}" == "container" && "${2-}" == "ls" ]]; then
-  have_format_json=0
-  passthrough=()
-  shift 2
-  while (("$#")); do
+# Select the output adapter only; Podman owns validation and receives the original argv.
+uses_json_format() {
+  local format=
+  while (( $# )); do
     case "$1" in
-    --format)
-      shift
-      if [[ "${1-}" == "json" ]]; then have_format_json=1; else passthrough+=(--format "$1"); fi
-      ;;
-    --format=*)
-      if [[ "${1#--format=}" == "json" ]]; then have_format_json=1; else passthrough+=("$1"); fi
-      ;;
-    -a | --all | --no-trunc | --size | -n | --last | --quiet | -q | --since | --before | --filter*)
-      # pass through flag (and value if separate)
-      if [[ "$1" =~ ^(--filter|-n|--last|--since|--before)$ ]]; then
-        flag="$1"
+      --) break ;;
+      --help|-h) return 1 ;;
+      --format)
+        (( $# >= 2 )) || return 1
+        format="$2"
         shift
-        passthrough+=("$flag" "${1-}")
-      else
-        passthrough+=("$1")
-      fi
-      ;;
-    *)
-      passthrough+=("$1")
-      ;;
+        ;;
+      --format=*) format="${1#--format=}" ;;
+      --filter|--last|--sort|--watch)
+        (( $# >= 2 )) || return 1
+        shift
+        ;;
+      -?*)
+        # Short boolean flags can precede a value-taking flag in a cluster.
+        [[ "$1" =~ ^-[alpqs]*h ]] && return 1
+        if [[ "$1" =~ ^-[alpqs]*[fnw]$ ]]; then
+          (( $# >= 2 )) || return 1
+          shift
+        fi
+        ;;
     esac
-    shift || true
+    shift
   done
+  [[ "$format" == json ]]
+}
 
-  if [[ $have_format_json -eq 1 ]]; then
-    docker_like_ps "${passthrough[@]}"
-    exit $?
-  fi
+if [[ "${1-}" == container && "${2-}" == ls ]] && uses_json_format "${@:3}"; then
+  docker_like_ps "$@"
+  exit
 fi
 
 # Everything else just delegates to podman
