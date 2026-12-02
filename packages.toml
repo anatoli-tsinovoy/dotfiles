@@ -507,6 +507,7 @@ zoxide = [
 et = [
   { on = ["macos"], via = "brew", formula = "et" },
   { on = ["termux"], via = "pkg", package = "et" },
+  { on = ["arch"], arch = ["x86_64"], via = "aur", package = "eternalterminal", needs = ["arch-base-devel", "git"] },
 ]
 gpp = [{ on = ["debian", "ubuntu"], via = "apt", package = "g++" }]
 tzdata = [{ on = ["debian", "ubuntu"], via = "apt", package = "tzdata" }]

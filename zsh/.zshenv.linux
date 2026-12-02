@@ -1,1 +1,13 @@
-# Linux-specific environment (placeholder)
+# Android command-line SDK (installed separately; leave Termux untouched).
+if [[ -z "${TERMUX_VERSION:-}" && "${PREFIX:-}" != *com.termux* ]]; then
+  _android_sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+  if [[ -d "$_android_sdk/cmdline-tools/latest/bin" || -d "$_android_sdk/platform-tools" ]]; then
+    export ANDROID_HOME="$_android_sdk"
+    for _android_bin in "$ANDROID_HOME/cmdline-tools/latest/bin" "$ANDROID_HOME/platform-tools"; do
+      if [[ -d "$_android_bin" && ":$PATH:" != *":$_android_bin:"* ]]; then
+        export PATH="$_android_bin:$PATH"
+      fi
+    done
+  fi
+  unset _android_sdk _android_bin
+fi

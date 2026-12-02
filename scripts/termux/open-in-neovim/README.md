@@ -24,6 +24,8 @@ ANDROID_HOME=/path/to/android-sdk \
   scripts/termux/open-in-neovim/build.sh
 ```
 
+On desktop Linux, the stowed zsh configuration detects a command-line SDK in `~/Android/Sdk` and adds `sdkmanager` and `adb` to `PATH` when present. Install the SDK and JDK separately.
+
 The build signs and verifies the APK, then refreshes `scripts/termux/open-in-neovim/open-in-neovim.apk`. Include that APK with source changes. An output copy, signing keystore, and matching `.keystore.pass` file are kept under `${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/open-in-neovim/`.
 
 Keep both signing files private and preserve them for upgrades. On another build machine, restore them to that cache directory before rebuilding. Never commit signing files. The public signing certificate is included in the APK; the private key is not.

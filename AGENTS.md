@@ -365,6 +365,8 @@ Preview the desktop and AUR packages first with:
 ./install.sh --plan --target arch --arch x86_64 --host
 ```
 
+The Arch `et` catalog variant installs Eternal Terminal's combined client/server package from the AUR; installing it does not enable SSH or ET listeners.
+
 The desktop profile targets official x86-64 Arch. It stows the Niri, Waybar,
 Mako, Fuzzel, and Ghostty files, and backs up conflicting existing desktop
 config files with a `.dotfiles-backup-*` suffix before replacing them with links.
