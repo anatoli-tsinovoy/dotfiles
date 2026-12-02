@@ -349,7 +349,10 @@ def _apply_brew_bundle(
     lines = []
     for node in nodes:
         kind = next(kind for kind in _BREW_DIRECTIVES if kind in node.fields)
-        lines.append(f"{_BREW_DIRECTIVES[kind]} {json.dumps(node.fields[kind])}")
+        line = f"{_BREW_DIRECTIVES[kind]} {json.dumps(node.fields[kind])}"
+        if kind == "formula" and node.fields.get("trusted") is True:
+            line += ", trusted: true"
+        lines.append(line)
     # Keep the terminal available to Brew and the installers it launches.
     with tempfile.TemporaryDirectory(prefix="dotfiles-bundle-") as directory:
         brewfile = Path(directory) / "Brewfile"

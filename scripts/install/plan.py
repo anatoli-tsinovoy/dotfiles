@@ -147,12 +147,20 @@ def _installer_fields(
             )
         (kind,) = names
         fields[kind] = _text(spec[kind], f"{where}.{kind}", _BREW_TYPES[kind])
-        if kind != "tap" and spec.keys() & {"url", "trusted"}:
-            raise CatalogError(f"{where}: only a Brew tap can have url or trusted")
+        if "url" in spec and kind != "tap":
+            raise CatalogError(f"{where}: only a Brew tap can have url")
+        if "trusted" in spec:
+            if kind not in {"tap", "formula"}:
+                raise CatalogError(
+                    f"{where}: only a Brew tap or fully qualified formula can have trusted"
+                )
+            fields["trusted"] = _bool(spec, "trusted", where)
+            if kind == "formula" and len(fields[kind].split("/")) != 3:
+                raise CatalogError(
+                    f"{where}.formula: trusted requires a fully qualified formula"
+                )
         if "url" in spec:
             fields["url"] = _text(spec["url"], f"{where}.url", r"https://[^\s]+")
-        if "trusted" in spec:
-            fields["trusted"] = _bool(spec, "trusted", where)
         return fields
     if via == "system" or "executable" in spec:
         fields["executable"] = _text(
