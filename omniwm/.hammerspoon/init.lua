@@ -4,6 +4,18 @@ local actions = require("actions")
 actions.bind({
   { modifiers = { "alt" }, key = "g", action = actions.openApp, args = { "Google Chrome" } },
   {
+    modifiers = { "alt", "shift" },
+    key = "g",
+    action = function()
+      local chrome = hs.application.get("com.google.Chrome")
+      if not chrome then
+        actions.run("open", { "-b", "com.google.Chrome", "--args", "--profile-directory=Profile 1" })
+      elseif not chrome:selectMenuItem({ "Profiles", "Anatoli" }) then
+        hs.alert.show("Chrome profile not found: Anatoli")
+      end
+    end,
+  },
+  {
     modifiers = { "alt" },
     key = "t",
     action = actions.run,
