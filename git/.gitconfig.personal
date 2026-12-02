@@ -1,6 +1,7 @@
 [user]
 	name = Anatoli Tsinovoy
 	email = anatoli.tsinovoy@gmail.com
+  signingKey = /Users/anatoli/.ssh/id_ed25519_personal.pub
 
 [url "git@github-personal:"]
 	insteadOf = git@github.com:
