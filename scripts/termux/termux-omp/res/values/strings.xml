@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">omp</string>
+    <string name="share_to_omp">Share to OMP</string>
+    <string name="share_to_new_omp">Share to new OMP</string>
+    <string name="shortcut_new_omp_session">New OMP session</string>
+    <string name="shortcut_new_omp_session_long">Open a new OMP session in Termux</string>
+    <color name="color_accent">#70D6BE</color>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">@color/color_accent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">#F5F7FA</item>
+        <item name="android:navigationBarColor">#F5F7FA</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

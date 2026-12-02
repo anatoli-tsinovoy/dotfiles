@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="icon_background">#0f0a14</color>
+    <color name="icon_gradient_start">#f84fcc</color>
+    <color name="icon_gradient_center">#9362f4</color>
+    <color name="icon_gradient_end">#00dbe4</color>
+    <color name="icon_monochrome">#ffffff</color>
+</resources>

@@ -5,3 +5,15 @@
 if [[ -d "$PREFIX/share/zsh-completions" ]]; then
   fpath=("$PREFIX/share/zsh-completions" $fpath)
 fi
+
+# Applet panes launch pomp once, after startup and before the first prompt.
+if [[ "${TERMUX_OMP_POMP_ONCE:-}" == 1 ]]; then
+  autoload -Uz add-zsh-hook
+  _termux_omp_launch_once() {
+    add-zsh-hook -d precmd _termux_omp_launch_once
+    unset TERMUX_OMP_POMP_ONCE
+    pomp
+    return 0
+  }
+  add-zsh-hook precmd _termux_omp_launch_once
+fi

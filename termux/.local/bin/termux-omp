@@ -1,0 +1,250 @@
+#!/data/data/com.termux/files/usr/bin/sh
+set -eu
+
+# Helper protocol for the Termux OMP companion. Keep this independent from the
+# user's default tmux server and never pass share data to a shell.
+umask 077
+
+fail() {
+  printf '%s\n' 'termux-omp: request failed' >&2
+  exit 1
+}
+
+stage_dir=
+
+cleanup_stage() {
+  if [ -n "$stage_dir" ]; then
+    rm -rf -- "$stage_dir" >/dev/null 2>&1 || :
+  fi
+}
+trap cleanup_stage 0
+trap 'exit 1' HUP INT TERM
+
+is_safe_name() {
+  case "$1" in
+    ''|.|..|*[!A-Za-z0-9._-]*) return 1 ;;
+  esac
+  [ "${#1}" -le 190 ]
+}
+
+is_shared_file() {
+  candidate=$1
+  case "$candidate" in
+    /*) ;;
+    *) return 1 ;;
+  esac
+  case "$candidate" in
+    *[[:cntrl:]]*) return 1 ;;
+  esac
+  [ -f "$candidate" ] && [ -r "$candidate" ] || return 1
+
+  resolved_path=$(realpath -e -- "$candidate" 2>/dev/null) || return 1
+  case "$resolved_path" in
+    *[[:cntrl:]]*) return 1 ;;
+  esac
+  [ -f "$resolved_path" ] && [ -r "$resolved_path" ] || return 1
+
+  for shared_root in /storage/emulated/0 /storage/*-*; do
+    [ -d "$shared_root" ] || continue
+    root_real=$(realpath -e -- "$shared_root" 2>/dev/null) || continue
+    case "$root_real" in
+      /storage/emulated/0) ;;
+      /storage/*)
+        root_name=${root_real#/storage/}
+        case "$root_name" in
+          ''|*/*) continue ;;
+        esac
+        case "$root_name" in
+          *-*) ;;
+          *) continue ;;
+        esac
+        ;;
+      *) continue ;;
+    esac
+    case "$resolved_path" in
+      "$root_real"/*) return 0 ;;
+    esac
+  done
+  return 1
+}
+
+prepare() {
+  [ "$#" -eq 1 ] || fail
+  mode=$1
+  case "$mode" in
+    open|new) ;;
+    *) fail ;;
+  esac
+
+  [ -n "${HOME-}" ] || fail
+  case "$HOME" in
+    /*) ;;
+    *) fail ;;
+  esac
+
+  # Do not accidentally target a caller's default tmux server.
+  unset TMUX TMUX_PANE
+  command -v tmux >/dev/null 2>&1 || fail
+
+  if tmux -L termux-omp has-session -t '=pomp' >/dev/null 2>&1; then
+    if [ "$mode" = new ]; then
+      tmux -L termux-omp new-window -t '=pomp:' -c "$HOME" \
+        env TERMUX_OMP_POMP_ONCE=1 zsh -il >/dev/null 2>&1 || fail
+    fi
+    return 0
+  fi
+
+  # Session creation itself arbitrates simultaneous cold launches.
+  if tmux -L termux-omp new-session -d -s pomp -c "$HOME" \
+      env TERMUX_OMP_POMP_ONCE=1 zsh -il >/dev/null 2>&1; then
+    return 0
+  fi
+
+  # If another cold launcher won, a concurrent `new` still gets its window.
+  if tmux -L termux-omp has-session -t '=pomp' >/dev/null 2>&1; then
+    if [ "$mode" = new ]; then
+      tmux -L termux-omp new-window -t '=pomp:' -c "$HOME" \
+        env TERMUX_OMP_POMP_ONCE=1 zsh -il >/dev/null 2>&1 || fail
+    fi
+    return 0
+  fi
+  fail
+}
+
+display_session() {
+  [ "$#" -eq 0 ] || fail
+  unset TMUX TMUX_PANE
+  command -v tmux >/dev/null 2>&1 || fail
+
+  # attach-session adds this client without detaching any existing clients.
+  # A normal Ctrl-b d detach returns successfully, allowing Termux to close
+  # the named terminal session.
+  # RUN_COMMAND need not provide a UTF-8 locale, but Termux renders UTF-8.
+  if tmux -u -L termux-omp attach-session -t '=pomp' 2>/dev/null; then
+    return 0
+  fi
+  printf '%s\n' 'termux-omp: unable to attach to OMP session' >&2
+  # Termux otherwise retains the failed PTY and would reuse it on reopen.
+  exit 0
+}
+
+import_shares() {
+  export LC_ALL=C
+  [ "$#" -ge 2 ] || fail
+  port=$1
+  token=$2
+  shift 2
+  [ $(( $# % 2 )) -eq 0 ] || fail
+
+  case "$port" in
+    ''|*[!0-9]*) fail ;;
+  esac
+  [ "${#port}" -le 5 ] || fail
+  while [ "${port#0}" != "$port" ]; do
+    port=${port#0}
+  done
+  [ -n "$port" ] || fail
+  [ "$port" -ge 1 ] && [ "$port" -le 65535 ] || fail
+
+  case "$token" in
+    ''|*[!A-Za-z0-9_-]*) fail ;;
+  esac
+  [ "${#token}" -le 128 ] || fail
+
+  [ -n "${HOME-}" ] || fail
+  case "$HOME" in
+    /*) ;;
+    *) fail ;;
+  esac
+  shares_dir=$HOME/.cache/termux-omp/shares
+  case "$shares_dir" in
+    *[[:cntrl:]]*) fail ;;
+  esac
+  # Refuse symlinks redirecting a private import outside this cache.
+  home_real=$(realpath -e -- "$HOME" 2>/dev/null) || fail
+  [ "$(realpath -m -- "$shares_dir" 2>/dev/null)" = "$home_real/.cache/termux-omp/shares" ] || fail
+  mkdir -p -m 700 -- "$shares_dir" >/dev/null 2>&1 || fail
+  [ -d "$shares_dir" ] || fail
+  chmod 700 -- "$shares_dir" >/dev/null 2>&1 || fail
+
+  # Retain staged files for a week, then prune only our own import directories.
+  now=$(date +%s 2>/dev/null) || now=
+  case "$now" in
+    ''|*[!0-9]*) ;;
+    *)
+      for old_dir in "$shares_dir"/import.*; do
+        [ -d "$old_dir" ] && [ ! -L "$old_dir" ] || continue
+        old_mtime=$(stat -c '%Y' -- "$old_dir" 2>/dev/null) || continue
+        case "$old_mtime" in
+          ''|*[!0-9]*) continue ;;
+        esac
+        if [ "$now" -gt "$old_mtime" ] &&
+            [ "$((now - old_mtime))" -gt 604800 ]; then
+          rm -rf -- "$old_dir" >/dev/null 2>&1 || :
+        fi
+      done
+      ;;
+  esac
+
+  stage_dir=$(mktemp -d "$shares_dir/import.XXXXXXXX") || fail
+  chmod 700 -- "$stage_dir" >/dev/null 2>&1 || fail
+  manifest=$(mktemp "$stage_dir/paths.XXXXXXXX") || fail
+  staged_count=0
+  item_index=0
+
+  while [ "$#" -gt 0 ]; do
+    original_path=$1
+    safe_name=$2
+    shift 2
+    is_safe_name "$safe_name" || fail
+
+    if [ -n "$original_path" ] && is_shared_file "$original_path"; then
+      output_path=$resolved_path
+    else
+      command -v curl >/dev/null 2>&1 || fail
+      output_path=$stage_dir/$item_index-$safe_name
+      # -q disables curlrc; proxy options and the literal IPv4 URL prevent
+      # environment proxies, DNS, redirects, or caller input from widening it.
+      curl -q --ipv4 --noproxy '*' --proxy '' --fail --silent --show-error \
+        --connect-timeout 5 --max-time 120 --proto '=http' \
+        --output "$output_path" \
+        "http://127.0.0.1:$port/$token/$item_index" 2>/dev/null || fail
+      staged_count=$((staged_count + 1))
+    fi
+
+    printf '%s\n' "$output_path" >>"$manifest" || fail
+    item_index=$((item_index + 1))
+  done
+
+  # Do not emit paths until every fallback download succeeded.
+  while IFS= read -r output_path; do
+    printf '%s\n' "$output_path" || fail
+  done <"$manifest"
+
+  rm -f -- "$manifest" >/dev/null 2>&1 || :
+  if [ "$staged_count" -gt 0 ]; then
+    # Keep the private import directory so the returned staged paths remain.
+    stage_dir=
+  else
+    rm -rf -- "$stage_dir" >/dev/null 2>&1 || :
+    stage_dir=
+  fi
+}
+
+case "${1-}" in
+  prepare)
+    shift
+    prepare "$@"
+    ;;
+  display)
+    shift
+    display_session "$@"
+    ;;
+  import)
+    shift
+    import_shares "$@"
+    ;;
+  *)
+    fail
+    ;;
+esac

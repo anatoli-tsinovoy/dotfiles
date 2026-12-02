@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_omp_session"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_new_omp_session"
+        android:shortcutLongLabel="@string/shortcut_new_omp_session_long">
+        <intent
+            android:action="com.dotfiles.termuxomp.action.NEW_SESSION"
+            android:targetPackage="com.dotfiles.termuxomp"
+            android:targetClass="com.dotfiles.termuxomp.MainActivity" />
+    </shortcut>
+</shortcuts>
