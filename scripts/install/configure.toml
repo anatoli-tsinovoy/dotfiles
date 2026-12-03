@@ -35,11 +35,8 @@ setup-zsh-completions = [
 setup-omp-plugins = [
   { on = ["macos", "debian", "ubuntu", "termux", "fedora", "amzn", "arch"], file = "scripts/install/configure-common.sh", function = "configure_setup_omp_plugins", needs = ["setup-zsh-completions"] },
 ]
-setup-agent-reports-plugin = [
-  { on = ["macos", "debian", "ubuntu", "fedora", "amzn", "arch"], file = "scripts/install/configure-common.sh", function = "configure_setup_agent_reports_plugin", needs = ["setup-omp-plugins", "stow-common", "omp", "git"] },
-]
 apply-tern-settings = [
-  { on = ["macos", "debian", "ubuntu", "fedora", "amzn", "arch"], file = "scripts/install/configure-common.sh", function = "configure_apply_tern_settings", needs = ["setup-agent-reports-plugin", "jq"] },
+  { on = ["macos", "debian", "ubuntu", "fedora", "amzn", "arch"], file = "scripts/install/configure-common.sh", function = "configure_apply_tern_settings", needs = ["setup-omp-plugins", "jq"] },
 ]
 stow-zsh = [
   { on = ["macos", "debian", "ubuntu", "fedora", "amzn", "arch"], file = "scripts/install/configure-common.sh", function = "configure_stow_zsh", needs = ["setup-zsh-completions", "setup-omp-plugins", "apply-tern-settings", "stow-common", "stow"] },

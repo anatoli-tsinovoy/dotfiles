@@ -20,11 +20,6 @@
       "enabledFeatures": null,
       "enabled": true
     },
-    "agent-reports": {
-      "version": "0.1.0",
-      "enabledFeatures": null,
-      "enabled": true
-    },
     "omp-seance": {
       "version": "0.3.0",
       "enabledFeatures": null,
@@ -36,10 +31,5 @@
       "enabled": true
     }
   },
-  "settings": {
-    "agent-reports": {
-      "url": "http://localhost:8790",
-      "session": "http://localhost:8790 local"
-    }
-  }
+  "settings": {}
 }

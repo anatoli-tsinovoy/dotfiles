@@ -244,28 +244,6 @@ configure_setup_omp_plugins() {
   done
 }
 
-configure_setup_agent_reports_plugin() {
-  local src url
-  if ! command -v omp &>/dev/null; then
-    configure_log_skip "oh-my-pi not available; skipping agent-reports plugin"
-    return 0
-  fi
-
-  src="${AGENT_REPORTS_SRC:-${XDG_DATA_HOME:-$HOME/.local/share}/agent-reports}"
-  url="${AGENT_REPORTS_URL:-http://localhost:${AGENT_REPORTS_PORT:-8790}}"
-  configure_log_info "Installing agent-reports OMP plugin..."
-  if [[ -d "$src/.git" ]]; then
-    git -C "$src" pull --ff-only --quiet
-  else
-    mkdir -p "$(dirname -- "$src")"
-    git clone --quiet https://github.com/DeprecatedLuke/agent-reports.git "$src"
-  fi
-  omp plugin link "$src/plugin" >/dev/null
-  omp plugin config set agent-reports url "$url" >/dev/null
-  omp plugin config set agent-reports session "$url local" >/dev/null
-  configure_log_ok "agent-reports plugin linked (url $url; start the server with: agent-reports up)"
-}
-
 configure_apply_tern_settings() {
   local repo_settings="$DOTFILES_ROOT/tern/settings.json"
   local plugins dir live merged target="${DOTFILES_TARGET:-}"
