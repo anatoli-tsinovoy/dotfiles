@@ -333,6 +333,13 @@ if [[ -z "$IS_OMP_COMMAND_SHELL" && -o zle ]]; then
   autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
   zle -N up-line-or-beginning-search
   zle -N down-line-or-beginning-search
+  # The stock prefix-search widgets share a saved cursor. Don't reuse it
+  # across prompts (for example, after Ctrl+C interrupts a search).
+  autoload -Uz add-zle-hook-widget
+  reset-history-prefix-search() {
+    __searching=''
+  }
+  add-zle-hook-widget line-init reset-history-prefix-search
   zmodload -i zsh/terminfo
   # Shift-Tab walks completion candidates in the opposite direction.
   for keymap in viins menuselect; do
