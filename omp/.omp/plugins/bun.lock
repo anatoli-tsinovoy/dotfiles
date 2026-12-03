@@ -301,7 +301,7 @@
 
     "omp-prompt-stash": ["omp-prompt-stash@github:anatoli-tsinovoy/omp-prompt-stash#65f68e0", { "peerDependencies": { "@oh-my-pi/pi-coding-agent": ">=19.2.1", "@oh-my-pi/pi-tui": ">=19.2.1", "@oh-my-pi/pi-utils": ">=19.2.1" } }, "anatoli-tsinovoy-omp-prompt-stash-65f68e0", "sha512-ktgXzZzamisQFDqJmgzlgyoxDA5Tt+tJ7Ohyqe+jelYYhtvpZt3pQyhcn4F7wGrFe6QKn1EQpsvqi9Bfqze9UA=="],
 
-    "omp-seance": ["omp-seance@github:anatoli-tsinovoy/omp-seance#e992742", { "peerDependencies": { "@oh-my-pi/pi-coding-agent": ">=19.2.1", "@oh-my-pi/pi-tui": ">=19.2.1" } }, "anatoli-tsinovoy-omp-seance-e992742", "sha512-aju/dN5SKulg9LAulZFEzFT4iRjFH9PbQtmXWzAYMmKmgqglKpjn1YulMgfSPscdAmEfPNHqci1jfGEScJSTsw=="],
+    "omp-seance": ["omp-seance@github:anatoli-tsinovoy/omp-seance#3f36f6b", { "peerDependencies": { "@oh-my-pi/pi-coding-agent": ">=19.2.1", "@oh-my-pi/pi-tui": ">=19.2.1", "@oh-my-pi/pi-utils": ">=19.2.1" } }, "anatoli-tsinovoy-omp-seance-3f36f6b", "sha512-YtmCaEdXxd6KdIeQ9i/a095N2aW8u+r8x/XFQmfQ6jsywLxPX1CF9YNw6lCVIAmk0zwhF+0pH4DsMzEHsUD9tw=="],
 
     "omp-slack": ["omp-slack@github:anatoli-tsinovoy/omp-slack#48282e5", { "peerDependencies": { "@oh-my-pi/pi-ai": ">=19.2.1", "@oh-my-pi/pi-coding-agent": ">=19.2.1", "@oh-my-pi/pi-tui": ">=19.2.1" }, "optionalPeers": ["@oh-my-pi/pi-ai", "@oh-my-pi/pi-coding-agent", "@oh-my-pi/pi-tui"] }, "anatoli-tsinovoy-omp-slack-48282e5", "sha512-0wYKCSJX6q2E7tGE7a1vk4BZl9N8TvuzfJ186c+miXKpfKFr6Mho3E2q+lR1J6qo8Hgyn3HN5fnwS5KoJw90Jg=="],
 
