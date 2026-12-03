@@ -11,6 +11,8 @@ modelRoles:
   advisor: openai-codex/gpt-6-luna:high
   web: openai-codex/gpt-6-luna
   judge: openai-codex/gpt-6-luna-decisions
+seance:
+  defaultModel: smol
 tier:
   openai: none
   subagent: inherit
