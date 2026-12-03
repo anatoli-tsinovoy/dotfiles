@@ -128,7 +128,7 @@ termux/.termux/colors.properties → ~/.termux/colors.properties
 | macOS | Homebrew | upstream | Uses podman (docker shim provided) |
 | Debian / Ubuntu | APT | bat, fdfind | Bat comes from a GitHub release .deb; shims wrap remaining name mismatches |
 | Fedora / Arch | DNF / pacman | upstream | Native catalog variants; not equivalent to the Debian vendor inventory |
-| Amazon Linux 2023 (`amzn`) | DNF | upstream | Independent target, not a Fedora alias; base RPM inventory differs from Fedora. Linux hosts and containers on arm64 and x86_64 are supported. |
+| Amazon Linux 2023 (`amzn`) | DNF | upstream | Independent target, not a Fedora alias; base RPM inventory differs from Fedora. Linux hosts and containers on arm64 and x86_64 are supported. Eza is installed from upstream releases to `~/.local/bin`. |
 | Termux | pkg | upstream | No sudo, no systemd, skips tailscale-et.sh |
 
 On Linux, `detect_target` reads the distribution's `ID` from `os-release`;

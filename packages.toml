@@ -96,6 +96,7 @@ eza = [
   { on = ["debian", "ubuntu"], via = "apt", package = "eza" },
   { on = ["termux"], via = "pkg", package = "eza" },
   { on = ["fedora"], via = "dnf", package = "eza" },
+  { on = ["amzn"], arch = ["arm64", "x86_64"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_eza", needs = ["curl", "prepare-local"] },
   { on = ["arch"], via = "pacman", package = "eza" },
 ]
 fd = [
