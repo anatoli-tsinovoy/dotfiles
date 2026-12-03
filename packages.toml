@@ -205,6 +205,10 @@ node = [
 # Keep macOS Python tools in Bundle for uv upgrades and Python selection.
 hf = [{ on = ["macos"], via = "brew", uv = "hf", needs = ["uv"] }]
 mlx-lm = [{ on = ["macos"], via = "brew", uv = "mlx-lm", needs = ["uv"] }]
+pre-commit = [
+  { on = ["macos"], via = "brew", uv = "pre-commit", needs = ["uv", "git"] },
+  { on = ["debian", "ubuntu", "fedora", "arch"], via = "uv", package = "pre-commit", executable = "pre-commit", needs = ["uv", "git"] },
+]
 qmk = [{ on = ["macos"], via = "brew", uv = "qmk", needs = ["uv"] }]
 ruff = [
   { on = ["macos"], via = "brew", uv = "ruff", needs = ["uv"] },
