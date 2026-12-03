@@ -26,10 +26,14 @@ stow = [
   { on = ["debian", "ubuntu"], via = "apt", package = "stow" },
   { on = ["termux"], via = "pkg", package = "stow" },
   { on = ["fedora"], via = "dnf", package = "stow" },
-  { on = ["amzn"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_stow", needs = ["prepare-local", "curl", "make", "perl"] },
+  { on = ["amzn"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_stow", needs = ["prepare-local", "curl", "make", "perl", "perl-file-copy", "perl-file-find", "perl-lib"] },
   { on = ["arch"], via = "pacman", package = "stow" },
 ]
 perl = [{ on = ["amzn"], via = "dnf", package = "perl-interpreter" }]
+# Stow loads these core modules, which AL2023 packages separately from the interpreter.
+perl-file-copy = [{ on = ["amzn"], via = "dnf", package = "perl-File-Copy" }]
+perl-file-find = [{ on = ["amzn"], via = "dnf", package = "perl-File-Find" }]
+perl-lib = [{ on = ["amzn"], via = "dnf", package = "perl-lib" }]
 zsh = [
   { on = ["macos"], via = "brew", formula = "zsh" },
   { on = ["debian", "ubuntu"], via = "apt", package = "zsh" },

@@ -160,9 +160,9 @@ configure_setup_personal_github_ssh() (
 
   mkdir -p "$dir/config.d" || return
   stow --no-folding -d "$DOTFILES_ROOT" -t "$HOME" ssh || return
-  if [[ -f "$config" ]] && awk -v include="$include" '
+  if [[ -f "$config" ]] && awk -v include_line="$include" '
     tolower($0) ~ /^[[:space:]]*(host|match)[[:space:]=]/ { exit }
-    $0 == include { found = 1; exit }
+    $0 == include_line { found = 1; exit }
     END { exit !found }
   ' "$config"; then
     return 0
