@@ -246,6 +246,36 @@ install_bun() {
   log_ok "bun installed"
 }
 
+install_stow() (
+  if command_exists stow; then
+    log_skip "stow already installed ($(stow --version | head -1))"
+    return 0
+  fi
+
+  local version="2.4.1"
+  local archive="stow-${version}.tar.gz"
+  local sha256="2a671e75fc207303bfe86a9a7223169c7669df0a8108ebdf1a7fe8cd2b88780b"
+  local tmpdir
+  tmpdir="$(mktemp -d)"
+  trap 'rm -rf -- "$tmpdir"' EXIT
+
+  log_info "Installing GNU Stow ${version} from its official source archive..."
+  curl -fsSL "https://ftp.gnu.org/gnu/stow/${archive}" -o "$tmpdir/$archive"
+  if ! printf '%s  %s\n' "$sha256" "$tmpdir/$archive" | sha256sum --check --status; then
+    log_warn "GNU Stow source archive failed SHA-256 verification"
+    return 1
+  fi
+
+  tar -xzf "$tmpdir/$archive" -C "$tmpdir"
+  (
+    cd "$tmpdir/stow-${version}"
+    ./configure --prefix="$HOME/.local"
+    make install
+  )
+  log_ok "GNU Stow ${version} installed to ~/.local"
+)
+
+
 install_gh() {
   if command_exists gh; then
     log_skip "gh already installed ($(gh --version | sed -n '1p'))"

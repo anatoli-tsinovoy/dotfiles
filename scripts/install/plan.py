@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 
-TARGETS = ("macos", "debian", "ubuntu", "termux", "fedora", "arch")
+TARGETS = ("macos", "debian", "ubuntu", "termux", "fedora", "amzn", "arch")
 
 
 class CatalogError(ValueError):

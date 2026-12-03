@@ -10,6 +10,7 @@ curl = [
   { on = ["debian", "ubuntu"], via = "apt", package = "curl", needs = ["ca-certificates"] },
   { on = ["termux"], via = "pkg", package = "curl" },
   { on = ["fedora"], via = "dnf", package = "curl" },
+  { on = ["amzn"], via = "dnf", package = "curl-minimal" },
   { on = ["arch"], via = "pacman", package = "curl" },
 ]
 git = [
@@ -17,6 +18,7 @@ git = [
   { on = ["debian", "ubuntu"], via = "apt", package = "git", needs = ["ca-certificates"] },
   { on = ["termux"], via = "pkg", package = "git" },
   { on = ["fedora"], via = "dnf", package = "git" },
+  { on = ["amzn"], via = "dnf", package = "git" },
   { on = ["arch"], via = "pacman", package = "git" },
 ]
 stow = [
@@ -24,19 +26,23 @@ stow = [
   { on = ["debian", "ubuntu"], via = "apt", package = "stow" },
   { on = ["termux"], via = "pkg", package = "stow" },
   { on = ["fedora"], via = "dnf", package = "stow" },
+  { on = ["amzn"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_stow", needs = ["prepare-local", "curl", "make", "perl"] },
   { on = ["arch"], via = "pacman", package = "stow" },
 ]
+perl = [{ on = ["amzn"], via = "dnf", package = "perl-interpreter" }]
 zsh = [
   { on = ["macos"], via = "brew", formula = "zsh" },
   { on = ["debian", "ubuntu"], via = "apt", package = "zsh" },
   { on = ["termux"], via = "pkg", package = "zsh" },
   { on = ["fedora"], via = "dnf", package = "zsh" },
+  { on = ["amzn"], via = "dnf", package = "zsh" },
   { on = ["arch"], via = "pacman", package = "zsh" },
 ]
 jq = [
   { on = ["macos"], via = "brew", formula = "jq" },
   { on = ["debian", "ubuntu"], via = "apt", package = "jq" },
   { on = ["fedora"], via = "dnf", package = "jq" },
+  { on = ["amzn"], via = "dnf", package = "jq" },
   { on = ["arch"], via = "pacman", package = "jq" },
 ]
 unzip = [
@@ -44,16 +50,20 @@ unzip = [
   { on = ["debian", "ubuntu"], via = "apt", package = "unzip" },
   { on = ["termux"], via = "pkg", package = "unzip" },
   { on = ["fedora"], via = "dnf", package = "unzip" },
+  { on = ["amzn"], via = "dnf", package = "unzip" },
   { on = ["arch"], via = "pacman", package = "unzip" },
 ]
 zip = [
   { on = ["fedora"], via = "dnf", package = "zip" },
+  { on = ["amzn"], via = "dnf", package = "zip" },
   { on = ["arch"], via = "pacman", package = "zip" },
 ]
+tar = [{ on = ["amzn"], via = "dnf", package = "tar" }]
+gzip = [{ on = ["amzn"], via = "dnf", package = "gzip" }]
 
 # macOS and regular Linux installers.
 omp = [
-  { on = ["macos", "debian", "ubuntu", "fedora", "arch"], via = "shell-script", file = "scripts/install/package-steps.sh", function = "install_omp", needs = ["prepare-local", "curl"] },
+  { on = ["macos", "debian", "ubuntu", "fedora", "amzn", "arch"], via = "shell-script", file = "scripts/install/package-steps.sh", function = "install_omp", needs = ["prepare-local", "curl"] },
 ]
 clipssh = [
   { on = ["macos"], via = "shell-script", file = "scripts/install/package-steps.sh", function = "install_clipssh", needs = ["prepare-local", "curl"] },
@@ -94,6 +104,7 @@ fd = [
 neovim = [
   { on = ["macos"], via = "brew", formula = "neovim" },
   { on = ["debian", "ubuntu"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_neovim", needs = ["curl"] },
+  { on = ["amzn"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_neovim", needs = ["curl", "prepare-local"] },
   { on = ["termux"], via = "pkg", package = "neovim" },
   { on = ["fedora"], via = "dnf", package = "neovim" },
   { on = ["arch"], via = "pacman", package = "neovim" },
@@ -103,6 +114,7 @@ tmux = [
   { on = ["debian", "ubuntu"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_tmux", needs = ["prepare-local", "curl"] },
   { on = ["termux"], via = "pkg", package = "tmux" },
   { on = ["fedora"], via = "dnf", package = "tmux" },
+  { on = ["amzn"], via = "dnf", package = "tmux" },
   { on = ["arch"], via = "pacman", package = "tmux" },
 ]
 rclone = [{ on = ["macos"], via = "brew", formula = "rclone" }]
@@ -121,7 +133,7 @@ fzf-apt = [{ on = ["debian", "ubuntu"], via = "apt", package = "fzf" }]
 fzf = [
   { on = ["macos"], via = "brew", formula = "fzf" },
   { on = ["debian", "ubuntu"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_fzf", needs = ["fzf-apt", "git", "prepare-local"] },
-  { on = ["fedora"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_fzf", needs = ["git", "prepare-local"] },
+  { on = ["fedora", "amzn"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_fzf", needs = ["git", "prepare-local"] },
   { on = ["arch"], via = "pacman", package = "fzf" },
   { on = ["termux"], via = "pkg", package = "fzf" },
 ]
@@ -129,6 +141,7 @@ git-lfs = [
   { on = ["macos"], via = "brew", formula = "git-lfs" },
   { on = ["debian", "ubuntu"], via = "apt", package = "git-lfs" },
   { on = ["fedora"], via = "dnf", package = "git-lfs" },
+  { on = ["amzn"], via = "dnf", package = "git-lfs" },
   { on = ["arch"], via = "pacman", package = "git-lfs" },
 ]
 git-delta = [
@@ -143,28 +156,28 @@ gitleaks = [
 ]
 glow = [
   { on = ["macos"], via = "brew", formula = "glow" },
-  { on = ["debian", "ubuntu", "fedora"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_glow", needs = ["curl", "prepare-local"] },
+  { on = ["debian", "ubuntu", "fedora", "amzn"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_glow", needs = ["curl", "prepare-local"] },
   { on = ["arch"], via = "pacman", package = "glow" },
   { on = ["termux"], via = "pkg", package = "glow" },
 ]
 starship = [
   { on = ["macos"], via = "brew", formula = "starship" },
-  { on = ["debian", "ubuntu", "fedora"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_starship", needs = ["curl", "prepare-local"] },
+  { on = ["debian", "ubuntu", "fedora", "amzn"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_starship", needs = ["curl", "prepare-local"] },
   { on = ["arch"], via = "pacman", package = "starship" },
   { on = ["termux"], via = "pkg", package = "starship" },
 ]
 lazydocker = [
   { on = ["macos"], via = "brew", formula = "lazydocker" },
-  { on = ["debian", "ubuntu", "fedora", "arch"], arch = ["arm64", "x86_64"], container = false, via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_lazydocker", needs = ["curl", "prepare-local"] },
+  { on = ["debian", "ubuntu", "fedora", "amzn", "arch"], arch = ["arm64", "x86_64"], container = false, via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_lazydocker", needs = ["curl", "prepare-local"] },
 ]
 dua-cli = [
   { on = ["macos"], via = "brew", formula = "dua-cli" },
-  { on = ["debian", "ubuntu", "fedora"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_dua", needs = ["curl", "prepare-local"] },
+  { on = ["debian", "ubuntu", "fedora", "amzn"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_dua", needs = ["curl", "prepare-local"] },
   { on = ["arch"], via = "pacman", package = "dua-cli" },
 ]
 tlrc = [
   { on = ["macos"], via = "brew", formula = "tlrc" },
-  { on = ["debian", "ubuntu", "fedora", "arch"], arch = ["arm64", "x86_64"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_tlrc", needs = ["curl", "prepare-local"] },
+  { on = ["debian", "ubuntu", "fedora", "amzn", "arch"], arch = ["arm64", "x86_64"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_tlrc", needs = ["curl", "prepare-local"] },
 ]
 rustup = [
   { on = ["macos"], via = "brew", formula = "rustup" },
@@ -172,18 +185,19 @@ rustup = [
 ]
 uv = [
   { on = ["macos"], via = "brew", formula = "uv" },
-  { on = ["debian", "ubuntu", "fedora"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_uv", needs = ["curl", "prepare-local"] },
+  { on = ["debian", "ubuntu", "fedora", "amzn"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_uv", needs = ["curl", "prepare-local"] },
   { on = ["arch"], via = "pacman", package = "uv" },
 ]
 maturin = [{ on = ["macos"], via = "brew", formula = "maturin" }]
 bun = [
   { on = ["macos"], via = "brew", formula = "homebrew/core/bun" },
-  { on = ["debian", "ubuntu", "fedora"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_bun", needs = ["curl", "unzip", "prepare-local"] },
+  { on = ["debian", "ubuntu", "fedora", "amzn"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_bun", needs = ["curl", "unzip", "prepare-local"] },
   { on = ["arch"], via = "pacman", package = "bun" },
 ]
 awscli = [
   { on = ["macos"], via = "brew", formula = "awscli" },
   { on = ["debian", "ubuntu", "fedora"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_aws_cli", needs = ["curl", "unzip"] },
+  { on = ["amzn"], via = "dnf", package = "awscli-2" },
   { on = ["arch"], via = "pacman", package = "aws-cli-v2" },
 ]
 helm = [{ on = ["macos"], via = "brew", formula = "helm" }]
@@ -200,6 +214,7 @@ node = [
   { on = ["debian", "ubuntu"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_node", needs = ["curl"] },
   { on = ["termux"], via = "pkg", package = "nodejs-lts" },
   { on = ["fedora"], via = "dnf", package = "nodejs" },
+  { on = ["amzn"], via = "dnf", package = "nodejs22" },
   { on = ["arch"], via = "pacman", package = "nodejs" },
 ]
 
@@ -208,40 +223,40 @@ hf = [{ on = ["macos"], via = "brew", uv = "hf", needs = ["uv"] }]
 mlx-lm = [{ on = ["macos"], via = "brew", uv = "mlx-lm", needs = ["uv"] }]
 pre-commit = [
   { on = ["macos"], via = "brew", uv = "pre-commit", needs = ["uv", "git"] },
-  { on = ["debian", "ubuntu", "fedora", "arch"], via = "uv", package = "pre-commit", executable = "pre-commit", needs = ["uv", "git"] },
+  { on = ["debian", "ubuntu", "fedora", "amzn", "arch"], via = "uv", package = "pre-commit", executable = "pre-commit", needs = ["uv", "git"] },
 ]
 qmk = [{ on = ["macos"], via = "brew", uv = "qmk", needs = ["uv"] }]
 ruff = [
   { on = ["macos"], via = "brew", uv = "ruff", needs = ["uv"] },
-  { on = ["debian", "ubuntu", "fedora", "arch"], via = "uv", package = "ruff", executable = "ruff", needs = ["uv"] },
+  { on = ["debian", "ubuntu", "fedora", "amzn", "arch"], via = "uv", package = "ruff", executable = "ruff", needs = ["uv"] },
 ]
 ty = [
   { on = ["macos"], via = "brew", uv = "ty", needs = ["uv"] },
-  { on = ["debian", "ubuntu", "fedora", "arch"], via = "uv", package = "ty", executable = "ty", needs = ["uv"] },
+  { on = ["debian", "ubuntu", "fedora", "amzn", "arch"], via = "uv", package = "ty", executable = "ty", needs = ["uv"] },
 ]
 thefuck = [
   { on = ["macos"], via = "brew", formula = "thefuck" },
-  { on = ["debian", "ubuntu", "fedora", "arch"], via = "uv", package = "thefuck", python = "3.11", executable = "thefuck", needs = ["uv"] },
+  { on = ["debian", "ubuntu", "fedora", "amzn", "arch"], via = "uv", package = "thefuck", python = "3.11", executable = "thefuck", needs = ["uv"] },
 ]
 yt-dlp = [
   { on = ["macos"], via = "brew", formula = "yt-dlp" },
-  { on = ["debian", "ubuntu", "fedora", "arch"], via = "uv", package = "yt-dlp", executable = "yt-dlp", needs = ["uv"] },
+  { on = ["debian", "ubuntu", "fedora", "amzn", "arch"], via = "uv", package = "yt-dlp", executable = "yt-dlp", needs = ["uv"] },
 ]
 sentry-cli = [
   { on = ["macos"], via = "bun", package = "@sentry/cli", needs = ["bun"] },
-  { on = ["debian", "ubuntu", "fedora", "arch"], via = "bun", package = "@sentry/cli", executable = "sentry-cli", needs = ["bun"] },
+  { on = ["debian", "ubuntu", "fedora", "amzn", "arch"], via = "bun", package = "@sentry/cli", executable = "sentry-cli", needs = ["bun"] },
 ]
 bash-language-server = [
   { on = ["macos"], via = "brew", formula = "bash-language-server" },
-  { on = ["debian", "ubuntu", "fedora", "arch"], via = "bun", package = "bash-language-server", executable = "bash-language-server", needs = ["bun"] },
+  { on = ["debian", "ubuntu", "fedora", "amzn", "arch"], via = "bun", package = "bash-language-server", executable = "bash-language-server", needs = ["bun", "node"] },
 ]
 yaml-language-server = [
   { on = ["macos"], via = "brew", formula = "yaml-language-server" },
-  { on = ["debian", "ubuntu", "fedora", "arch"], via = "bun", package = "yaml-language-server", executable = "yaml-language-server", needs = ["bun"] },
+  { on = ["debian", "ubuntu", "fedora", "amzn", "arch"], via = "bun", package = "yaml-language-server", executable = "yaml-language-server", needs = ["bun", "node"] },
 ]
 typescript = [
   { on = ["macos"], via = "bun", package = "typescript@latest", needs = ["bun"] },
-  { on = ["debian", "ubuntu", "fedora", "arch"], via = "bun", package = "typescript@latest", needs = ["bun"] },
+  { on = ["debian", "ubuntu", "fedora", "amzn", "arch"], via = "bun", package = "typescript@latest", needs = ["bun", "node"] },
 ]
 git-removed-branches = [
   { on = ["macos"], via = "bun", package = "git-removed-branches", needs = ["bun", "node"], minimum_release_age = 86400, ignore_scripts = true },
@@ -249,7 +264,7 @@ git-removed-branches = [
 ]
 emojify = [
   { on = ["macos"], via = "brew", formula = "emojify" },
-  { on = ["debian", "ubuntu", "fedora", "arch"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_emojify", needs = ["curl", "prepare-local"] },
+  { on = ["debian", "ubuntu", "fedora", "amzn", "arch"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_emojify", needs = ["curl", "prepare-local"] },
 ]
 
 # Remaining native package-manager entries from Brewfile, Aptfile, and TermuxPkgfile.
@@ -427,6 +442,7 @@ luarocks = [
 ]
 make = [
   { on = ["macos"], via = "brew", formula = "make" },
+  { on = ["amzn"], via = "dnf", package = "make" },
   { on = ["debian", "ubuntu"], via = "apt", package = "make" },
   { on = ["arch"], via = "pacman", package = "make" },
 ]

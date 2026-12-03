@@ -6,7 +6,7 @@ usage() {
 Usage: ./install.sh [--force]
        ./install.sh --plan [--target FLAVOR] [--arch ARCH] [--container | --host]
 
-Flavors: macos, debian, ubuntu, termux, fedora, arch
+Flavors: macos, debian, ubuntu, termux, fedora, amzn, arch
   --force   Remove conflicts reported by Stow before linking
   --plan    Print the selected package and configuration order; change nothing
 EOF
@@ -21,13 +21,17 @@ detect_target() {
   case "$(uname -s)" in
     Darwin) echo macos ;;
     Linux)
-      local ID=
+      local ID='' VERSION_ID=''
       if [[ -r /etc/os-release ]]; then
         source /etc/os-release
       elif [[ -r /usr/lib/os-release ]]; then
         source /usr/lib/os-release
       fi
-      echo "${ID:-unknown}"
+      if [[ "$ID" == amzn && "$VERSION_ID" != 2023 ]]; then
+        echo unknown
+      else
+        echo "${ID:-unknown}"
+      fi
       ;;
     *) echo unknown ;;
   esac
@@ -93,6 +97,7 @@ install_python() {
     debian | ubuntu) run_privileged apt-get update && run_privileged apt-get install -y python3 ;;
     termux) pkg upgrade -y && pkg install -y python ;;
     fedora) run_privileged dnf install -y python3 ;;
+    amzn) run_privileged dnf install -y python3.11 ;;
     arch) run_privileged pacman -Syu --needed --noconfirm python ;;
   esac
 }
@@ -151,7 +156,7 @@ main() {
   fi
   target="${target:-$(detect_target)}"
   case "$target" in
-    macos | debian | ubuntu | termux | fedora | arch) ;;
+    macos | debian | ubuntu | termux | fedora | amzn | arch) ;;
     *) echo "install: unsupported flavor: $target" >&2; return 2 ;;
   esac
 
@@ -165,6 +170,9 @@ main() {
   if ! interpreter="$(find_python)"; then
     if [[ "$plan" -eq 1 ]]; then
       echo "install: --plan requires Python 3.11 or newer; nothing was changed" >&2
+      if [[ "$target" == amzn ]]; then
+        echo "install: Amazon Linux 2023 hint: sudo dnf install -y python3.11" >&2
+      fi
       return 1
     fi
     install_python "$target"

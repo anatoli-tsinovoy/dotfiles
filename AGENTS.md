@@ -11,6 +11,11 @@ Personal dotfiles for macOS, Linux, and Termux using GNU Stow for symlink manage
 ./install.sh --plan                     # Show the selected dependency order without applying
 ./install.sh --plan --target arch --arch x86_64 --container
 
+# AL2023: Python 3.9 remains untouched; apply automatically installs Python 3.11.
+sudo dnf install -y python3.11          # Install Python 3.11 before a non-mutating preview
+./install.sh --plan                     # Native AL2023 preview; --plan does not mutate
+./install.sh --plan --target amzn       # Cross-target plan for AL2023
+
 # Verification (NO AUTOMATED TESTS)
 bash -n script.sh                       # Syntax check bash
 shellcheck script.sh                    # Lint bash (if installed)
@@ -122,11 +127,16 @@ termux/.termux/colors.properties → ~/.termux/colors.properties
 |----|-----------------|--------------|-------|
 | macOS | Homebrew | upstream | Uses podman (docker shim provided) |
 | Debian / Ubuntu | APT | bat, fdfind | Bat comes from a GitHub release .deb; shims wrap remaining name mismatches |
-| Fedora / Arch | DNF / pacman | upstream | Explicit native catalog variants; not equivalent to the Debian vendor inventory |
+| Fedora / Arch | DNF / pacman | upstream | Native catalog variants; not equivalent to the Debian vendor inventory |
+| Amazon Linux 2023 (`amzn`) | DNF | upstream | Independent target, not a Fedora alias; base RPM inventory differs from Fedora. Linux hosts and containers on arm64 and x86_64 are supported. |
 | Termux | pkg | upstream | No sudo, no systemd, skips tailscale-et.sh |
 
-`detect_target` checks native Termux markers before `uname`; on Linux it uses
-the distribution's `ID` from `os-release`. An unknown ID does not fall through to APT.
+On Linux, `detect_target` reads the distribution's `ID` from `os-release`;
+AL2023 is detected natively as `amzn`. Unknown IDs do not fall through to APT.
+The AL2023 system Python 3.9 is left untouched. On apply, bootstrap automatically
+installs Python 3.11; for a non-mutating preview, install it first with
+`sudo dnf install -y python3.11`, then run `./install.sh --plan`. Use
+`./install.sh --plan --target amzn` to plan AL2023 from another target.
 
 ## Arch light/dark appearance
 
