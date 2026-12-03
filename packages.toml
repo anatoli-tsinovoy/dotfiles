@@ -105,6 +105,7 @@ tmux = [
   { on = ["fedora"], via = "dnf", package = "tmux" },
   { on = ["arch"], via = "pacman", package = "tmux" },
 ]
+rclone = [{ on = ["macos"], via = "brew", formula = "rclone" }]
 ripgrep = [
   { on = ["macos"], via = "brew", formula = "ripgrep" },
   { on = ["debian", "ubuntu"], via = "apt", package = "ripgrep" },
