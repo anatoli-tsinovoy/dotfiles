@@ -4,3 +4,29 @@
 .ico {
   stroke-width: 1;
 }
+
+/* Narrow the vertical Rail without changing the UI font size. */
+html.tabs-v.lay-rail {
+  --vt-w: 132px;
+}
+
+html.tabs-v.lay-rail #tabbar .tb-in {
+  gap: 0;
+}
+
+html.tabs-v.lay-rail #tabbar .tb-in > button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 0;
+  justify-content: center;
+}
+
+html.tabs-v.lay-rail #tabbar .tb-in > .tn-peers {
+  min-width: 26px;
+}
+
+/* The session name is already in the sidebar heading. Leave room for tab titles. */
+html.tabs-v.lay-rail #tabbar .tn-session-tab .nm,
+html.tabs-v.lay-rail #sidebar .nav-row > .meta.keys {
+  display: none;
+}
