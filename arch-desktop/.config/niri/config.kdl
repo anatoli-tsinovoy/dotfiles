@@ -85,11 +85,21 @@ window-rule {
 window-rule {
     match app-id=r#"(?i)ghostty"#
     exclude title=r#"(?i)btop"#
+    exclude title=r#"^Wi-Fi Networks( \(Waybar\))?$"#
     open-on-workspace "2"
 }
 window-rule {
     match app-id=r#"(?i)ghostty"# title=r#"(?i)btop"#
     open-floating true
+}
+window-rule {
+    match app-id=r#"(?i)ghostty"# title=r#"^Wi-Fi Networks( \(Waybar\))?$"#
+    open-floating true
+    default-column-width {}
+}
+window-rule {
+    match app-id=r#"(?i)ghostty"# title=r#"^Wi-Fi Networks \(Waybar\)$"#
+    default-floating-position x=12 y=8 relative-to="top-right"
 }
 window-rule {
     match app-id=r#"(?i)slack"#

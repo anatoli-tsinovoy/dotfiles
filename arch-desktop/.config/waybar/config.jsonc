@@ -54,6 +54,7 @@
     "format-ethernet": "\udb80\ude00",
     "format-disconnected": "\udb82\udd2d",
     "format-icons": ["\udb82\udd2f", "\udb82\udd1f", "\udb82\udd22", "\udb82\udd25", "\udb82\udd28"],
+    "on-click": "sh \"$HOME/.local/bin/arch-desktop-wifi\" waybar",
     "tooltip-format-wifi": "{essid} · {signalStrength}%",
     "tooltip-format-ethernet": "Wired · {ifname}",
     "tooltip-format-disconnected": "Offline"

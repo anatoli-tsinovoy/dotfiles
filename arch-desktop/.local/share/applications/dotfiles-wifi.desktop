@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Wi-Fi Networks
+GenericName=Network Picker
+Comment=Choose a network to connect to
+Exec=sh -c "exec sh ~/.local/bin/arch-desktop-wifi"
+TryExec=nmtui
+Icon=network-wireless
+Terminal=false
+Categories=Network;Settings;
+Keywords=wifi;wireless;network;

@@ -1,0 +1,9 @@
+#!/bin/sh
+
+title='Wi-Fi Networks'
+if [ "${1:-}" = waybar ]; then
+    title='Wi-Fi Networks (Waybar)'
+fi
+
+exec ghostty --window-save-state=never --window-width=64 --window-height=20 \
+    --background-opacity=1 --title="$title" -e env NEWT_MONO=1 nmtui connect
