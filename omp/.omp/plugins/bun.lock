@@ -7,6 +7,7 @@
       "dependencies": {
         "omp-cache-miss-oof": "github:anatoli-tsinovoy/omp-cache-miss-oof",
         "omp-gdrive": "github:anatoli-tsinovoy/omp-gdrive",
+        "omp-obsidian": "ssh://git@github.com/anatoli-tsinovoy/omp-obsidian.git",
         "omp-phone": "github:anatoli-tsinovoy/omp-phone",
         "omp-prompt-stash": "github:anatoli-tsinovoy/omp-prompt-stash",
         "omp-seance": "github:anatoli-tsinovoy/omp-seance",
@@ -296,6 +297,8 @@
     "omp-cache-miss-oof": ["omp-cache-miss-oof@github:anatoli-tsinovoy/omp-cache-miss-oof#aed048b", { "dependencies": { "@oh-my-pi/pi-natives": "19.2.1" }, "peerDependencies": { "@oh-my-pi/pi-ai": ">=19.2.1", "@oh-my-pi/pi-coding-agent": ">=19.2.1" }, "optionalPeers": ["@oh-my-pi/pi-ai", "@oh-my-pi/pi-coding-agent"] }, "anatoli-tsinovoy-omp-cache-miss-oof-aed048b", "sha512-kcDVQpfVugrPpk65EJtzwc2rxIzXKZ8KtcaPDeK+hjYOMEflUvOJXmS8BE6JRc4YcHIWthe5NRmIzpy6FXvPbw=="],
 
     "omp-gdrive": ["omp-gdrive@github:anatoli-tsinovoy/omp-gdrive#222648e", { "peerDependencies": { "@oh-my-pi/pi-ai": ">=19.2.1", "@oh-my-pi/pi-coding-agent": ">=19.2.1", "@oh-my-pi/pi-tui": ">=19.2.1", "@oh-my-pi/pi-utils": ">=19.2.1" }, "optionalPeers": ["@oh-my-pi/pi-ai", "@oh-my-pi/pi-coding-agent", "@oh-my-pi/pi-tui", "@oh-my-pi/pi-utils"] }, "anatoli-tsinovoy-omp-gdrive-222648e", "sha512-vrDIgwwhBAcy8mMMQ/AH36yJUn0rrvweI6UnAA13K9qZjBdjTUeNuO2bJyj7EmzCF6qgXeiwNhzZ9+8yn34kDw=="],
+
+    "omp-obsidian": ["omp-obsidian@git+ssh://git@github.com/anatoli-tsinovoy/omp-obsidian.git#8701c227ab54e246c93e3d4fceed282c17bb63420146d2fe5c0ad36fbcd3efb5", { "peerDependencies": { "@oh-my-pi/pi-coding-agent": ">=19.4.1" }, "optionalPeers": ["@oh-my-pi/pi-coding-agent"] }, "8701c227ab54e246c93e3d4fceed282c17bb63420146d2fe5c0ad36fbcd3efb5"],
 
     "omp-phone": ["omp-phone@github:anatoli-tsinovoy/omp-phone#96752e1", { "dependencies": { "saxes": "^6.0.0" }, "peerDependencies": { "@oh-my-pi/pi-coding-agent": ">=19.2.1" } }, "anatoli-tsinovoy-omp-phone-96752e1", "sha512-YCFgXCz1AYMHiMiUIRVfdmsupImuV/NvZXi+zvSbtMPX5Jx/FUAz0ppGP0X6E6C8ajc6PYmBqq7q2Afei6Z+Ig=="],
 
