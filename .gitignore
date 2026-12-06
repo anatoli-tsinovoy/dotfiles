@@ -8,6 +8,7 @@ termux/.termux/.current-theme
 # omp user files (not tracked, user state)
 omp/.omp/agent/config.yml.lock
 omp/.omp/agent/last-changelog-version
+omp/.omp/agent/codex-client-version.json
 omp/.omp/stats.db*
 omp/.omp/agent/transcripts.db*
 omp/.omp/agent/models.db*
@@ -20,6 +21,7 @@ omp/.omp/agent/webcache
 omp/.omp/agent/wt
 omp/.omp/agent/reports
 omp/.omp/cache
+omp/.omp/debug/
 omp/.omp/logs
 omp/.omp/puppeteer
 omp/.omp/agent/omp-gdrive
