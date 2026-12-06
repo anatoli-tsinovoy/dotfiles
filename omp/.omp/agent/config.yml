@@ -45,6 +45,8 @@ dev:
 github:
   enabled: true
 task:
+  isolation:
+    enabled: true
   autoParallel: "on"
   showResolvedModelBadge: true
   enableLsp: true
