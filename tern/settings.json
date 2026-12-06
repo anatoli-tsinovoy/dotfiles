@@ -11,7 +11,8 @@
     "confirm": false
   },
   "contrast": "Always",
-  "font_size": 20,
+  "font_size": 16,
+  "ui_font_size": 16,
   "font_family": "MesloLGS Nerd Font Mono",
   "tabs": "Vertical",
   "material": "Glass",
