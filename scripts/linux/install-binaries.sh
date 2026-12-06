@@ -68,6 +68,8 @@ get_github_release_version() {
   echo "$version"
 }
 
+# === Installation functions ===
+
 install_bat() {
   local version
   version=$(get_github_release_version "sharkdp/bat") || return 1
@@ -274,52 +276,6 @@ install_stow() (
   )
   log_ok "GNU Stow ${version} installed to ~/.local"
 )
-
-install_eza() (
-  if command_exists eza; then
-    log_skip "eza already installed"
-    return 0
-  fi
-
-  local version="0.23.5"
-  local arch asset sha256
-  arch=$(get_arch)
-  case "$arch" in
-  x86_64)
-    asset="eza_x86_64-unknown-linux-gnu.tar.gz"
-    sha256="35c70c5c43c29108075e58b893234c67ef585f0b53a7eaf8e9e7d4eec9f339b4"
-    ;;
-  aarch64)
-    asset="eza_aarch64-unknown-linux-gnu.tar.gz"
-    sha256="40b87ae8628aa2ff0f0d2dc24ab52f689631366385c3da630bae745671fd71ec"
-    ;;
-  *)
-    log_warn "Unsupported architecture for eza: $arch"
-    return 1
-    ;;
-  esac
-
-  local tmpdir
-  tmpdir="$(mktemp -d)"
-  trap 'rm -rf -- "$tmpdir"' EXIT
-
-  log_info "Installing eza v${version} from its official release archive..."
-  curl -fsSL "https://github.com/eza-community/eza/releases/download/v${version}/${asset}" -o "$tmpdir/$asset"
-  if ! printf '%s  %s\n' "$sha256" "$tmpdir/$asset" | sha256sum --check --status; then
-    log_warn "eza release archive failed SHA-256 verification"
-    return 1
-  fi
-
-  tar -xzf "$tmpdir/$asset" -C "$tmpdir" ./eza
-  local bindir="$HOME/.local/bin"
-  mkdir -p "$bindir"
-  chmod 0755 "$tmpdir/eza"
-  mv "$tmpdir/eza" "$bindir/eza"
-  log_ok "eza v${version} installed to $bindir/eza"
-)
-
-
-
 
 install_gh() {
   if command_exists gh; then

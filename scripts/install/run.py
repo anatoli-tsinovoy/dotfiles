@@ -58,6 +58,16 @@ def main() -> int:
             print(f"Target: {args.target}, {arch}, {location}")
             for node in nodes:
                 print(f"{node.id}: {describe(node)}")
+                if node.fallback is not None:
+                    print(
+                        f"  fallback (if the primary is unavailable): "
+                        f"{describe(node.fallback)}"
+                    )
+                    fallback_only = tuple(
+                        need for need in node.fallback.needs if need not in node.needs
+                    )
+                    if fallback_only:
+                        print(f"    fallback-only needs: {', '.join(fallback_only)}")
             return 0
 
         if args.target == "macos" and not shutil.which("brew"):

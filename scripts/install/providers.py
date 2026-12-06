@@ -7,13 +7,27 @@ import os
 import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 
-from plan import Node
+from github_release import (
+    GitHubError,
+    GitHubUnavailable,
+    ReleaseAsset,
+    install_release,
+    resolve_release,
+)
+from plan import Node, order_plan
+from probe_support import ProbeError, run_probe
+from registry_probes import probe_brew, probe_bun, probe_uv
+from repo_probes import pacman_installed, probe_aur, probe_dnf, probe_pacman
 
 _BREW_DIRECTIVES = {"formula": "brew", "cask": "cask", "uv": "uv"}
+_NATIVE_PROVIDERS = ("apt", "pkg", "dnf", "pacman")
+_EXECUTABLE_PROVIDERS = {"bun", "github", "uv"}
 
 
 class ExecutionError(RuntimeError):
@@ -38,6 +52,8 @@ def describe(node: Node) -> str:
         details = f"{fields['file']}:{fields['function']}"
     elif node.via == "system":
         details = f"executable {fields['executable']}"
+    elif node.via == "github":
+        details = f"{fields['repo']} latest {fields['asset']} → {fields['executable']}"
     else:
         details = fields["package"]
         if node.via == "aur" and fields.get("base"):
@@ -110,45 +126,101 @@ def _privileged(command: Sequence[str]) -> list[str]:
     return list(command) if os.geteuid() == 0 else ["sudo", *command]
 
 
-def _pacman_installed(
-    package: str, node: Node, *, root: Path, env: Mapping[str, str]
-) -> bool:
-    command = ["pacman", "-Q", package]
-    label = _node_label(node)
-    try:
-        result = subprocess.run(
-            command,
-            cwd=root,
-            env=dict(env),
-            text=True,
-            capture_output=True,
-            check=False,
-        )
-    except OSError as error:
-        raise ExecutionError(
-            f"{label}: could not check pacman status with {shlex.join(command)}: {error}"
-        ) from error
-    return result.returncode == 0
-
-
-def _preflight_aur(
-    nodes: Sequence[Node], *, root: Path, env: Mapping[str, str]
-) -> None:
-    if os.geteuid() != 0:
-        return
-    missing = [
-        node
-        for node in nodes
-        if node.via == "aur"
-        and not _pacman_installed(str(node.fields["package"]), node, root=root, env=env)
+def _apt_install_command(
+    nodes: Sequence[Node], *, executable: str = "apt-get", simulate: bool = False
+) -> list[str]:
+    command = [
+        executable,
+        "-o",
+        "Dpkg::Options::=--force-confdef",
+        "-o",
+        "Dpkg::Options::=--force-confnew",
     ]
-    if missing:
-        packages = ", ".join(_node_label(node) for node in missing)
-        raise ExecutionError(
-            f"{packages}: missing AUR packages cannot be installed as root; "
-            "AUR PKGBUILDs must be built by a regular user. Re-run ./install.sh "
-            "from an Arch user account with sudo access (do not run it with sudo)."
+    if simulate:
+        command.append("--simulate")
+    command.extend(
+        [
+            "install",
+            "-y",
+            *(str(node.fields["package"]) for node in nodes),
+        ]
+    )
+    return command
+
+
+def _pkg_tool(name: str, env: Mapping[str, str]) -> str:
+    prefix = env.get("PREFIX")
+    return str(Path(prefix) / "bin" / name) if prefix else name
+
+
+def _pkg_backend(env: Mapping[str, str]) -> str:
+    manager = env.get("TERMUX_APP_PACKAGE_MANAGER")
+    if not manager:
+        package_format = env.get("TERMUX_MAIN_PACKAGE_FORMAT")
+        manager = "apt" if package_format == "debian" else package_format
+    if not manager:
+        if shutil.which(_pkg_tool("apt-get", env), path=env.get("PATH")):
+            return "apt"
+        if shutil.which(_pkg_tool("pacman", env), path=env.get("PATH")):
+            return "pacman"
+        raise ProbeError("neither apt-get nor pacman is executable for Termux pkg")
+    if manager not in {"apt", "pacman"}:
+        raise ProbeError(f"unsupported Termux package manager: {manager!r}")
+    return manager
+
+
+def _probe_apt(
+    nodes: Sequence[Node],
+    *,
+    root: Path,
+    env: Mapping[str, str],
+    termux: bool,
+    refreshed: bool,
+) -> dict[str, str]:
+    executable = _pkg_tool("apt-get", env) if termux else "apt-get"
+    if not refreshed:
+        command = [executable, "-o", "APT::Update::Error-Mode=any", "update"]
+        _run(nodes, command if termux else _privileged(command), cwd=root, env=env)
+
+    unavailable: dict[str, str] = {}
+    pending = nodes if termux else _apt_missing(nodes, root=root, env=env)
+    while pending:
+        command = _apt_install_command(pending, executable=executable, simulate=True)
+        if not termux:
+            command = _privileged(command)
+            if command[0] == "sudo":
+                command[1:1] = ["env", "LC_ALL=C"]
+        result = run_probe(command, root=root, env=env, allowed=(0, 100))
+        if result.returncode == 0:
+            break
+
+        diagnostics = "\n".join(
+            part.rstrip() for part in (result.stdout, result.stderr) if part.strip()
         )
+        errors = {line for line in diagnostics.splitlines() if line.startswith("E:")}
+        recognized = set()
+        remaining = []
+        for node in pending:
+            package = node.fields["package"]
+            expected = {
+                f"E: Unable to locate package {package}",
+                f"E: Package '{package}' has no installation candidate",
+            }
+            if reasons := errors & expected:
+                unavailable[node.id] = "; ".join(sorted(reasons))
+                recognized.update(reasons)
+            else:
+                remaining.append(node)
+
+        if not recognized or errors - recognized:
+            raise ProbeError(
+                f"{shlex.join(command)} simulation failed with exit status "
+                f"{result.returncode}\n{diagnostics}"
+            )
+        # Simulate the rest together; removing missing packages can reveal another
+        # missing package or a fatal resolver problem in the remaining transaction.
+        pending = remaining
+    return unavailable
 
 
 def _aur_packagelist(node: Node, *, cwd: Path, env: Mapping[str, str]) -> list[Path]:
@@ -191,12 +263,24 @@ def _aur_artifact_package(artifact: Path) -> str | None:
     return parts[0]
 
 
+def _aur_requires_regular_user(nodes: Sequence[Node]) -> ExecutionError:
+    labels = ", ".join(_node_label(node) for node in nodes)
+    return ExecutionError(
+        f"{labels}: missing AUR packages cannot be installed as root; "
+        "AUR PKGBUILDs must be built by a regular user. Re-run ./install.sh "
+        "from an Arch user account with sudo access (do not run it with sudo)."
+    )
+
+
 def _apply_aur(node: Node, *, root: Path, env: Mapping[str, str]) -> None:
     package = str(node.fields["package"])
-    if _pacman_installed(package, node, root=root, env=env):
-        return
+    try:
+        if package in pacman_installed([package], root=root, env=env):
+            return
+    except ProbeError as error:
+        raise ExecutionError(f"{_node_label(node)}: {error}") from error
     if os.geteuid() == 0:
-        _preflight_aur([node], root=root, env=env)
+        raise _aur_requires_regular_user([node])
     for executable in ("git", "makepkg", "pacman", "sudo"):
         if not shutil.which(executable, path=env.get("PATH")):
             raise ExecutionError(
@@ -276,48 +360,32 @@ def _apply_aur(node: Node, *, root: Path, env: Mapping[str, str]) -> None:
         )
 
 
-def _apt_installed(
-    package: str, node: Node, *, root: Path, env: Mapping[str, str]
-) -> bool:
-    command = ["dpkg-query", "-W", "-f=${db:Status-Status}", "--", package]
-    label = _node_label(node)
-    try:
-        result = subprocess.run(
-            command,
-            cwd=root,
-            env=dict(env),
-            text=True,
-            capture_output=True,
-            check=False,
-        )
-    except OSError as error:
-        raise ExecutionError(
-            f"{label}: could not check dpkg status with {shlex.join(command)}: {error}"
-        ) from error
-    return result.returncode == 0 and result.stdout.strip() == "installed"
+def _apt_missing(
+    nodes: Sequence[Node], *, root: Path, env: Mapping[str, str]
+) -> list[Node]:
+    missing = []
+    for node in nodes:
+        command = [
+            "dpkg-query",
+            "-W",
+            "-f=${db:Status-Status}",
+            "--",
+            node.fields["package"],
+        ]
+        try:
+            result = run_probe(command, root=root, env=env, allowed=(0, 1))
+        except ProbeError as error:
+            raise ExecutionError(f"{_node_label(node)}: {error}") from error
+        if result.returncode == 1 or result.stdout.strip() != "installed":
+            missing.append(node)
+    return missing
 
 
 def _apply_apt(nodes: Sequence[Node], *, root: Path, env: Mapping[str, str]) -> None:
-    missing = [
-        node
-        for node in nodes
-        if not _apt_installed(node.fields["package"], node, root=root, env=env)
-    ]
+    missing = _apt_missing(nodes, root=root, env=env)
     if not missing:
         return
-    command = _privileged(
-        [
-            "apt-get",
-            "-o",
-            "Dpkg::Options::=--force-confdef",
-            "-o",
-            "Dpkg::Options::=--force-confnew",
-            "install",
-            "-y",
-            *(node.fields["package"] for node in missing),
-        ]
-    )
-    _run(missing, command, cwd=root, env=env)
+    _run(missing, _privileged(_apt_install_command(missing)), cwd=root, env=env)
 
 
 def _brew_tap(node: Node, *, root: Path, env: Mapping[str, str]) -> None:
@@ -367,7 +435,7 @@ def _apply_brew_bundle(
 
 def _batch_kind(node: Node) -> str | None:
     kind = node.via
-    if kind in {"apt", "pkg", "dnf", "pacman"}:
+    if kind in _NATIVE_PROVIDERS:
         return kind
     if kind == "brew" and "tap" not in node.fields:
         return "brew"
@@ -383,6 +451,18 @@ def _apply_native(
     arch_upgraded: bool = False,
 ) -> None:
     packages = [str(node.fields["package"]) for node in nodes]
+    try:
+        if kind == "pacman" or (kind == "pkg" and _pkg_backend(env) == "pacman"):
+            # Sync targets are resolved before --needed checks installed versions.
+            # Do not pass locally installed packages that may be absent from repos.
+            installed = pacman_installed(packages, root=root, env=env)
+            if installed:
+                packages = [package for package in packages if package not in installed]
+            if not packages and (kind == "pkg" or arch_upgraded):
+                return
+    except ProbeError as error:
+        labels = ", ".join(_node_label(node) for node in nodes)
+        raise ExecutionError(f"{labels}: {error}") from error
     if kind == "pkg":
         command = ["pkg", "install", "-y", *packages]
     elif kind == "dnf":
@@ -395,19 +475,21 @@ def _apply_native(
     _run(nodes, command, cwd=root, env=env)
 
 
-def _install_one(node: Node, *, root: Path, env: Mapping[str, str]) -> None:
+def _install_one(
+    node: Node, *, root: Path, env: Mapping[str, str], release: ReleaseAsset | None
+) -> None:
     provider = node.fields
     kind = node.via
 
-    executable = provider.get("executable")
-    if (
-        kind in {"uv", "bun"}
-        and executable
-        and shutil.which(str(executable), path=env.get("PATH"))
-    ):
-        return
-
-    if kind == "brew":
+    if kind == "github":
+        assert release is not None
+        try:
+            install_release(
+                release, str(provider["executable"]), Path.home() / ".local" / "bin"
+            )
+        except GitHubError as error:
+            raise ExecutionError(f"{_node_label(node)}: {error}") from error
+    elif kind == "brew":
         _brew_tap(node, root=root, env=env)
     elif kind == "aur":
         _apply_aur(node, root=root, env=env)
@@ -426,12 +508,6 @@ def _install_one(node: Node, *, root: Path, env: Mapping[str, str]) -> None:
         if provider.get("ignore_scripts"):
             command.append("--ignore-scripts")
         _run([node], command, cwd=root, env=env)
-    elif kind == "system":
-        system_executable = str(provider["executable"])
-        if not shutil.which(system_executable, path=env.get("PATH")):
-            raise ExecutionError(
-                f"{_node_label(node)}: required executable {system_executable!r} is not on PATH"
-            )
     elif kind in {"shell-script", "bash-step"}:
         script = (
             'cd -- "$1"\n'
@@ -459,6 +535,139 @@ def _install_one(node: Node, *, root: Path, env: Mapping[str, str]) -> None:
         raise ExecutionError(f"{_node_label(node)}: unsupported provider {kind!r}")
 
 
+def _probe_native(
+    plan: Sequence[Node],
+    checked: set[str],
+    apt_refreshed: set[str],
+    *,
+    root: Path,
+    env: Mapping[str, str],
+    arch_upgraded: bool,
+    pkg_upgraded: bool,
+) -> dict[str, str]:
+    groups: dict[str, list[Node]] = {}
+    for node in plan:
+        if node.via in _NATIVE_PROVIDERS and node.id not in checked:
+            groups.setdefault(node.via, []).append(node)
+
+    unavailable: dict[str, str] = {}
+    for kind in _NATIVE_PROVIDERS:
+        if not (nodes := groups.get(kind)):
+            continue
+        try:
+            backend = _pkg_backend(env) if kind == "pkg" else kind
+            if backend == "apt":
+                missing = _probe_apt(
+                    nodes,
+                    root=root,
+                    env=env,
+                    termux=kind == "pkg",
+                    refreshed=kind in apt_refreshed,
+                )
+                apt_refreshed.add(kind)
+            elif backend == "dnf":
+                missing = probe_dnf(nodes, root=root, env=env)
+            else:
+                missing = probe_pacman(
+                    nodes,
+                    root=root,
+                    env=env,
+                    refreshed=pkg_upgraded if kind == "pkg" else arch_upgraded,
+                )
+        except ProbeError as error:
+            labels = ", ".join(_node_label(node) for node in nodes)
+            raise ExecutionError(
+                f"{labels}: availability check failed: {error}"
+            ) from error
+        unavailable.update(missing)
+        checked.update(node.id for node in nodes)
+    return unavailable
+
+
+def _probe_root_aur(
+    plan: Sequence[Node], checked: set[str], *, root: Path, env: Mapping[str, str]
+) -> tuple[dict[str, str], list[Node]]:
+    # Fail before catalog transactions if root would have to build a PKGBUILD.
+    # Root may still use an installed package or an unavailable package's fallback.
+    nodes = [node for node in plan if node.via == "aur" and node.id not in checked]
+    if not nodes:
+        return {}, []
+    try:
+        installed = pacman_installed(
+            (str(node.fields["package"]) for node in nodes), root=root, env=env
+        )
+        pending = [node for node in nodes if node.fields["package"] not in installed]
+        unavailable = probe_aur(pending, root=root, env=env) if pending else {}
+    except ProbeError as error:
+        labels = ", ".join(_node_label(node) for node in nodes)
+        raise ExecutionError(f"{labels}: availability check failed: {error}") from error
+    checked.update(node.id for node in nodes)
+    return unavailable, [node for node in pending if node.id not in unavailable]
+
+
+def _probe_staged(
+    batch: Sequence[Node], *, root: Path, env: Mapping[str, str]
+) -> tuple[dict[str, str], ReleaseAsset | None]:
+    node = batch[0]
+    try:
+        if node.via == "github":
+            try:
+                return {}, resolve_release(node.fields)
+            except GitHubUnavailable as error:
+                return {node.id: str(error)}, None
+        if node.via == "system":
+            executable = str(node.fields["executable"])
+            if not shutil.which(executable, path=env.get("PATH")):
+                return {
+                    node.id: f"required executable {executable!r} is not on PATH"
+                }, None
+        elif node.via == "aur":
+            return probe_aur(batch, root=root, env=env), None
+        elif node.via == "brew":
+            return probe_brew(batch, root=root, env=env), None
+        elif node.via == "bun":
+            return probe_bun(batch, root=root, env=env), None
+        elif node.via == "uv":
+            return probe_uv(batch, root=root, env=env), None
+    except (ProbeError, GitHubError) as error:
+        labels = ", ".join(_node_label(member) for member in batch)
+        raise ExecutionError(f"{labels}: availability check failed: {error}") from error
+    return {}, None
+
+
+def _fallback_plan(
+    pending: Sequence[Node], unavailable: Mapping[str, str], completed: set[str]
+) -> list[Node]:
+    affected = [node for node in pending if node.id in unavailable]
+    if any(node.fallback is None for node in affected):
+        entries = []
+        for node in affected:
+            fallback = (
+                "no supported fallback"
+                if node.fallback is None
+                else f"fallback: {_node_label(node.fallback)}"
+            )
+            entries.append(f"{_node_label(node)}: {unavailable[node.id]} ({fallback})")
+        raise ExecutionError(
+            "Unavailable installation targets:\n  " + "\n  ".join(entries)
+        )
+
+    replacements = {}
+    for node in affected:
+        fallback = node.fallback
+        assert fallback is not None
+        replacements[node.id] = fallback
+        print(
+            f"install: {_node_label(node)} is unavailable: {unavailable[node.id]}; "
+            f"using fallback for {node.id}: {_node_label(fallback)}",
+            file=sys.stderr,
+        )
+    return order_plan(
+        replace(node, needs=tuple(need for need in node.needs if need not in completed))
+        for node in (replacements.get(node.id, node) for node in pending)
+    )
+
+
 def apply(
     root: Path,
     plan: list[Node],
@@ -473,52 +682,90 @@ def apply(
     """Execute selected plan nodes in topological order, batching safe neighbors."""
     root = Path(root).resolve()
     env = _environment(root, target=target, arch=arch, container=container, force=force)
-    _preflight_aur(plan, root=root, env=env)
-
-    apt_updated = False
     pkg_upgraded = target == "termux" and termux_upgraded
+    running_as_root = os.geteuid() == 0
     arch_upgraded = target == "arch" and arch_upgraded
-    index = 0
-    while index < len(plan):
-        node = plan[index]
-        kind = _batch_kind(node)
-        if kind is None:
-            _install_one(node, root=root, env=env)
-            index += 1
+    completed: set[str] = set()
+    checked: set[str] = set()
+    apt_refreshed: set[str] = set()
+    while plan:
+        unavailable = _probe_native(
+            plan,
+            checked,
+            apt_refreshed,
+            root=root,
+            env=env,
+            arch_upgraded=arch_upgraded,
+            pkg_upgraded=pkg_upgraded,
+        )
+        if unavailable:
+            plan = _fallback_plan(plan, unavailable, completed)
+            checked.difference_update(unavailable)
             continue
+        if running_as_root:
+            unavailable, blocked = _probe_root_aur(plan, checked, root=root, env=env)
+            if unavailable:
+                plan = _fallback_plan(plan, unavailable, completed)
+                checked.difference_update(unavailable)
+            if blocked:
+                raise _aur_requires_regular_user(blocked)
+            if unavailable:
+                continue
 
-        batch = [node]
-        included = {node.id}
-        cursor = index + 1
-        while cursor < len(plan):
-            following = plan[cursor]
-            if _batch_kind(following) != kind or (set(following.needs) & included):
-                break
-            batch.append(following)
-            included.add(following.id)
-            cursor += 1
+        index = 0
+        while index < len(plan):
+            node = plan[index]
+            executable = node.fields.get("executable")
+            if (
+                node.via in _EXECUTABLE_PROVIDERS
+                and executable
+                and shutil.which(str(executable), path=env["PATH"])
+            ):
+                completed.add(node.id)
+                index += 1
+                continue
 
-        if kind == "apt":
-            if not apt_updated:
-                _run(batch, _privileged(["apt-get", "update"]), cwd=root, env=env)
-                apt_updated = True
-            _apply_apt(batch, root=root, env=env)
-        elif kind == "pkg":
-            if not pkg_upgraded:
-                _run(batch, ["pkg", "upgrade", "-y"], cwd=root, env=env)
-                pkg_upgraded = True
-            _apply_native(batch, kind, root=root, env=env)
-        elif kind == "brew":
-            _apply_brew_bundle(batch, root=root, env=env)
+            kind = _batch_kind(node)
+            batch = [node]
+            cursor = index + 1
+            if kind is not None:
+                included = {node.id}
+                while cursor < len(plan):
+                    following = plan[cursor]
+                    if _batch_kind(following) != kind or not included.isdisjoint(
+                        following.needs
+                    ):
+                        break
+                    batch.append(following)
+                    included.add(following.id)
+                    cursor += 1
+
+            release = None
+            if kind not in _NATIVE_PROVIDERS and node.id not in checked:
+                unavailable, release = _probe_staged(batch, root=root, env=env)
+                if unavailable:
+                    plan = _fallback_plan(plan[index:], unavailable, completed)
+                    break
+
+            if kind == "apt":
+                _apply_apt(batch, root=root, env=env)
+            elif kind == "pkg":
+                if not pkg_upgraded:
+                    _run(batch, ["pkg", "upgrade", "-y"], cwd=root, env=env)
+                    pkg_upgraded = True
+                _apply_native(batch, kind, root=root, env=env)
+            elif kind == "brew":
+                _apply_brew_bundle(batch, root=root, env=env)
+            elif kind in {"dnf", "pacman"}:
+                _apply_native(
+                    batch, kind, root=root, env=env, arch_upgraded=arch_upgraded
+                )
+                if kind == "pacman":
+                    arch_upgraded = True
+            elif node.via != "system":
+                _install_one(node, root=root, env=env, release=release)
+
+            completed.update(member.id for member in batch)
+            index = cursor
         else:
-            _apply_native(
-                batch,
-                kind,
-                root=root,
-                env=env,
-                arch_upgraded=arch_upgraded,
-            )
-            if kind == "pacman":
-                arch_upgraded = True
-
-        index += len(batch)
+            return

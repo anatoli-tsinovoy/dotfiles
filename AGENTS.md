@@ -34,7 +34,7 @@ dotfiles/
 ├── packages.toml          # Logical packages and typed per-flavor installers
 ├── scripts/
 │   ├── install/                   # Planner, providers and declarative Bash configuration steps
-│   ├── linux/install-binaries.sh  # Source-only vendor installer functions for apt-based Linux
+│   ├── linux/install-binaries.sh  # Source-only vendor installer functions for supported Linux targets
 │   ├── macos/macos-defaults.sh     # macOS system preferences
 │   └── tailscale-et.sh             # Tailscale + ET setup (mac/linux only)
 ├── shims/                 # OS-specific binary wrappers
@@ -126,9 +126,9 @@ termux/.termux/colors.properties → ~/.termux/colors.properties
 | OS | Package Manager | Binary Names | Notes |
 |----|-----------------|--------------|-------|
 | macOS | Homebrew | upstream | Uses podman (docker shim provided) |
-| Debian / Ubuntu | APT | bat, fdfind | Bat comes from a GitHub release .deb; shims wrap remaining name mismatches |
+| Debian / Ubuntu | APT | bat, fdfind | Bat comes from a GitHub release .deb; eza, git-delta, and gitleaks use APT as the primary provider on all architectures, with verified latest-release fallbacks in `~/.local/bin` on arm64/x86_64 only when the APT package is unavailable; shims wrap remaining name mismatches |
 | Fedora / Arch | DNF / pacman | upstream | Native catalog variants; not equivalent to the Debian vendor inventory |
-| Amazon Linux 2023 (`amzn`) | DNF | upstream | Independent target, not a Fedora alias; base RPM inventory differs from Fedora. Linux hosts and containers on arm64 and x86_64 are supported. Eza is installed from upstream releases to `~/.local/bin`. |
+| Amazon Linux 2023 (`amzn`) | DNF | upstream | Independent target, not a Fedora alias; base RPM inventory differs from Fedora. Linux hosts and containers on arm64 and x86_64 are supported. Eza uses the verified latest GitHub release in `~/.local/bin`. |
 | Termux | pkg | upstream | No sudo, no systemd, skips tailscale-et.sh |
 
 On Linux, `detect_target` reads the distribution's `ID` from `os-release`;
@@ -423,6 +423,31 @@ Python-selection policy. Neither path uses pipx or `uv pip install` to install
 tools. Termux retains native `nodejs-lts` as a runtime; the catalog does not
 install Pi or manage the manually provided OMP binary. For vendor installers
 use `via = 'shell-script'` with a repo-relative `file` and Bash `function`.
+
+To use a second installer only when the primary is unavailable, add an inline
+`fallback` table with its own `via`, the normal fields for that provider, and
+optional `arch` and `needs`. It applies on the primary variant's targets, only
+on the listed architectures if `arch` is set, and cannot declare another
+fallback. Shell-script and Bash configuration steps cannot serve as probed
+primaries; a shell-script installer can be a fallback. Static `--plan` shows
+the primary and the eligible conditional fallback without probing. Both
+installers' prerequisites are part of the plan. During apply, native package
+managers check availability after repository preparation, and providers that
+depend on catalog setup check after that setup. Only confirmed absence selects
+the fallback; query errors and failed installs stop the plan.
+
+Use `via = 'github', repo = 'OWNER/REPO', executable = 'BINARY', asset =
+'ARCHIVE.tar.gz', member = 'PATH/IN/ARCHIVE'` for a single executable from the
+latest stable release of a public GitHub repository. `asset` can also be a table
+keyed by architecture (for example, `arm64` and `x86_64`). The asset name must
+match exactly. `asset` and `member` support `{tag}` and `{version}` (the tag with
+one initial `v` removed); `member` also supports `{asset_stem}` (the selected
+asset name without `.tar.gz`). Declare `prepare-local` in `needs` and include
+`ca-certificates` on Debian and Ubuntu. The provider requires GitHub's published
+SHA-256 for the selected asset and verifies it before installing the one declared
+regular archive member to `~/.local/bin`. Missing or invalid digests are errors,
+not unavailability. Use vendor installers for other archive formats or layouts
+that require more than one installed file.
 
 On Arch, prefer `via = 'pacman'`. For AUR-only packages, declare `via = 'aur'`,
 `on = ['arch']`, `package = 'NAME'`, and `needs = ['arch-base-devel', 'git']`.

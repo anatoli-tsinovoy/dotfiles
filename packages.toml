@@ -93,10 +93,10 @@ btop = [
 ]
 eza = [
   { on = ["macos"], via = "brew", formula = "eza" },
-  { on = ["debian", "ubuntu"], via = "apt", package = "eza" },
+  { on = ["debian", "ubuntu"], via = "apt", package = "eza", fallback = { via = "github", repo = "eza-community/eza", executable = "eza", arch = ["arm64", "x86_64"], asset = { arm64 = "eza_aarch64-unknown-linux-gnu.tar.gz", x86_64 = "eza_x86_64-unknown-linux-gnu.tar.gz" }, member = "eza", needs = ["ca-certificates", "prepare-local"] } },
+  { on = ["amzn"], arch = ["arm64", "x86_64"], via = "github", repo = "eza-community/eza", executable = "eza", asset = { arm64 = "eza_aarch64-unknown-linux-gnu.tar.gz", x86_64 = "eza_x86_64-unknown-linux-gnu.tar.gz" }, member = "eza", needs = ["prepare-local"] },
   { on = ["termux"], via = "pkg", package = "eza" },
   { on = ["fedora"], via = "dnf", package = "eza" },
-  { on = ["amzn"], arch = ["arm64", "x86_64"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_eza", needs = ["curl", "prepare-local"] },
   { on = ["arch"], via = "pacman", package = "eza" },
 ]
 fd = [
@@ -151,12 +151,12 @@ git-lfs = [
 ]
 git-delta = [
   { on = ["macos"], via = "brew", formula = "git-delta" },
-  { on = ["debian", "ubuntu"], via = "apt", package = "git-delta" },
+  { on = ["debian", "ubuntu"], via = "apt", package = "git-delta", fallback = { via = "github", repo = "dandavison/delta", executable = "delta", arch = ["arm64", "x86_64"], asset = { arm64 = "delta-{version}-aarch64-unknown-linux-gnu.tar.gz", x86_64 = "delta-{version}-x86_64-unknown-linux-musl.tar.gz" }, member = "{asset_stem}/delta", needs = ["ca-certificates", "prepare-local"] } },
   { on = ["arch"], via = "pacman", package = "git-delta" },
 ]
 gitleaks = [
   { on = ["macos"], via = "brew", formula = "gitleaks" },
-  { on = ["debian", "ubuntu"], via = "apt", package = "gitleaks" },
+  { on = ["debian", "ubuntu"], via = "apt", package = "gitleaks", fallback = { via = "github", repo = "gitleaks/gitleaks", executable = "gitleaks", arch = ["arm64", "x86_64"], asset = { arm64 = "gitleaks_{version}_linux_arm64.tar.gz", x86_64 = "gitleaks_{version}_linux_x64.tar.gz" }, member = "gitleaks", needs = ["ca-certificates", "prepare-local"] } },
   { on = ["arch"], via = "pacman", package = "gitleaks" },
 ]
 glow = [
