@@ -5,7 +5,7 @@ modelRoles:
   designer: openai-codex/gpt-6.2-astra
   vision: openai-codex/gpt-6.2-sol
   plan: openai-codex/gpt-6.2-astra:high
-  task: openai-codex/gpt-6-luna:max
+  task: openai-codex/gpt-6.2-sol:medium
   commit: openai-codex/gpt-6-luna:off
   tiny: openai-codex/gpt-6-luna:medium
   advisor: openai-codex/gpt-6-luna:high
