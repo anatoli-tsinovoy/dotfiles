@@ -525,7 +525,8 @@ xdelta = [
 ]
 zoxide = [
   { on = ["macos"], via = "brew", formula = "zoxide" },
-  { on = ["debian", "ubuntu"], via = "apt", package = "zoxide" },
+  { on = ["debian"], via = "apt", package = "zoxide" },
+  { on = ["ubuntu"], via = "github", repo = "ajeetdsouza/zoxide", executable = "zoxide", asset = { arm64 = "zoxide-{version}-aarch64-unknown-linux-musl.tar.gz", x86_64 = "zoxide-{version}-x86_64-unknown-linux-musl.tar.gz" }, member = "zoxide", needs = ["ca-certificates", "prepare-local"] },
   { on = ["termux"], via = "pkg", package = "zoxide" },
   { on = ["fedora"], via = "dnf", package = "zoxide" },
   { on = ["arch"], via = "pacman", package = "zoxide" },
