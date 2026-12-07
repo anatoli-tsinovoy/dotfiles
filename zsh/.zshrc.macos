@@ -92,7 +92,7 @@ quickaction() {
 }
 
 
-export CLIPSSH_HOST=anatoli@orange
-export CLIPSSH_REMOTE_DIR=/data/tmp
+export CLIPSSH_HOST=frankfurt-workstation
+export CLIPSSH_REMOTE_DIR=/tmp
 
 [[ -s "$HOME/.safe-chain/scripts/init-posix.sh" ]] && source "$HOME/.safe-chain/scripts/init-posix.sh"
