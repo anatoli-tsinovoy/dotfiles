@@ -240,16 +240,20 @@ Internet access only for capability-protected `127.0.0.1` stream fallback.
 OmniWM is macOS-only. Stow manages Hammerspoon files from `omniwm/.hammerspoon`
 under `~/.hammerspoon`, and OmniWM files from `omniwm/.config/omniwm` under
 `$config_root/omniwm`. OmniWM's config root is the absolute `$XDG_CONFIG_HOME`, or
-`~/.config` when it is unset or relative. The live settings file is tracked at
-`omniwm/.config/omniwm/settings.toml`; upstream OmniWM resolves its symlink when
-saving, so UI edits intentionally update the repository file.
-Before linking, compare any existing regular config files at either target with
-the repository versions and back them up. Never use `stow --adopt`.
-The installer keeps timestamped sibling backups and requires `--force` to
-replace Stow conflicts.
+`~/.config` when it is unset or relative. The package ships
+`omniwm/.config/omniwm/settings.luau` and `shell/shell.luau`.
+OmniWM writes through the settings symlink, so UI edits intentionally
+update the repository file. Saves of `settings.luau` and its loaded helpers
+reload the settings automatically.
+
+The installer backs up conflicting regular files as timestamped
+`*.dotfiles-backup-*` siblings. A normal Stow conflict leaves the original
+files in place. Compare them with the repository and merge any local edits
+you want to keep, then rerun `./install.sh --force` to replace conflicts.
+Never use `stow --adopt`.
 
 The shipped OmniShell look is in `omniwm/.config/omniwm/shell/`, especially
-`shell/themes/dotfiles.toml` and `shell/lib/look.luau`. Hammerspoon bindings are in
+`shell/themes/dotfiles.luau` and `shell/lib/look.luau`. Hammerspoon bindings are in
 `omniwm/.hammerspoon/init.lua`; Option+Shift+O launches `omniwm/.hammerspoon/ssh-tunnel.sh`.
 Generated font and app-map artifacts belong in `$config_root/omniwm/shell/`, outside
 the repository. Stow OmniWM with `--no-folding` so those live output paths remain
