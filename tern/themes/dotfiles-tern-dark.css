@@ -5,9 +5,9 @@
   stroke-width: 1;
 }
 
-/* Narrow the vertical Rail without changing the UI font size. */
+/* Set the vertical Rail width independently of the UI font size. */
 html.tabs-v.lay-rail {
-  --vt-w: 132px;
+  --vt-w: 264px;
 }
 
 html.tabs-v.lay-rail #tabbar .tb-in {
