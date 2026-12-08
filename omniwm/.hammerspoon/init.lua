@@ -1,5 +1,42 @@
 local actions = require("actions")
 
+local function dismissNotificationBanners()
+  local app = hs.application.get("com.apple.notificationcenterui")
+  if not app then
+    return
+  end
+
+  local banners = {}
+  local function collect(element)
+    -- Notification Center history reuses the same banner subrole.
+    if element:attributeValue("AXIdentifier") == "AXNotificationListItems" then
+      return
+    end
+    if element:attributeValue("AXSubrole") == "AXNotificationCenterBanner" then
+      banners[#banners + 1] = element
+      return
+    end
+    for _, child in ipairs(element:attributeValue("AXChildren") or {}) do
+      collect(child)
+    end
+  end
+
+  local root = hs.axuielement.applicationElement(app)
+  for _, window in ipairs(root:attributeValue("AXWindows") or {}) do
+    if window:attributeValue("AXSubrole") == "AXSystemDialog" then
+      collect(window)
+    end
+  end
+  for _, banner in ipairs(banners) do
+    for _, action in ipairs(banner:actionNames() or {}) do
+      if action == "AXClose" or action:match("^Name:Close\n") then
+        banner:performAction(action)
+        break
+      end
+    end
+  end
+end
+
 -- Applications and commands carried over from AeroSpace.
 actions.bind({
   { modifiers = { "alt" }, key = "g", action = actions.openApp, args = { "Google Chrome" } },
@@ -93,6 +130,7 @@ actions.bind({
     action = actions.run,
     args = { "screencapture", { "-i", "-c" } },
   },
+  { modifiers = { "alt", "shift" }, key = "n", action = dismissNotificationBanners },
   { modifiers = { "alt" }, key = "pageup", action = actions.cycleOutput, args = { -1 }, repeatable = true },
   { modifiers = { "alt" }, key = "pagedown", action = actions.cycleOutput, args = { 1 }, repeatable = true },
 })
