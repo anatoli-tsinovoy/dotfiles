@@ -25,7 +25,7 @@ BUILD_TIMESTAMP = 3_818_534_400
 
 def main():
     repo_root = Path(__file__).resolve().parents[2]
-    svg_path = repo_root / "scripts/macos/sketchybar-app-font/svgs/:tern:.svg"
+    svg_path = repo_root / "scripts/macos/sketchybar-app-font/svgs/tern.svg"
     font_path = (
         repo_root / "arch-desktop/.local/share/fonts/DotfilesTernGlyph-Regular.ttf"
     )

@@ -149,7 +149,7 @@ def build(stock_path, overrides_path, svg_dir, font_path, map_path):
         default_cp = icons[DEFAULT_ICON][0]
         upem = font["head"].unitsPerEm
         paths = sorted(
-            svg_dir.glob("*.svg"), key=lambda p: (p.name != ":tern:.svg", p.name)
+            svg_dir.glob("*.svg"), key=lambda p: (p.name != "tern.svg", p.name)
         )
         used_cps = {
             cp for sub in font["cmap"].tables if sub.isUnicode() for cp in sub.cmap
@@ -158,7 +158,7 @@ def build(stock_path, overrides_path, svg_dir, font_path, map_path):
         glyf, hmtx = font["glyf"], font["hmtx"].metrics
 
         for index, path in enumerate(paths):
-            ligature, codepoint = path.name[:-4], PUA_START + index
+            ligature, codepoint = f":{path.stem}:", PUA_START + index
             if codepoint > PUA_END or codepoint in used_cps:
                 raise ValueError(
                     f"local SVG {path.name} cannot use reserved U+{codepoint:06X}"
@@ -207,7 +207,8 @@ def build(stock_path, overrides_path, svg_dir, font_path, map_path):
             if ligature not in icons:
                 raise ValueError(
                     f"override for {app_pattern!r} targets missing {ligature!r}; "
-                    f"add {ligature}.svg or use a ligature in stock APPM"
+                    "add a local SVG named after the ligature without its surrounding "
+                    "colons, or use a ligature in stock APPM"
                 )
             codepoint = icons[ligature][0]
             if codepoint not in cmap:
