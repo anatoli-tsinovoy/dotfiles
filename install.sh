@@ -3,10 +3,11 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: ./install.sh [--force]
-       ./install.sh --plan [--target FLAVOR] [--arch ARCH] [--container | --host]
+Usage: ./install.sh [--scope system|user] [--force]
+       ./install.sh --plan [--scope system|user] [--target FLAVOR] [--arch ARCH] [--container | --host]
 
 Flavors: macos, debian, ubuntu, termux, fedora, amzn, arch
+  --scope   system (default), or user for an unprivileged Ubuntu install
   --force   Remove conflicts reported by Stow before linking
   --plan    Print the selected package and configuration order; change nothing
 EOF
@@ -103,38 +104,54 @@ install_python() {
 }
 
 install_uv_python() {
-  local cache_dir uv
+  local scope="$1" cache_dir uv
   cache_dir="$(bootstrap_cache_dir)"
-  run_privileged apt-get install -y curl ca-certificates
+  if [[ "$scope" == system ]]; then
+    run_privileged apt-get install -y curl ca-certificates
+  fi
 
   uv="$(command -v uv || true)"
   if [[ -z "$uv" ]]; then uv="$HOME/.local/bin/uv"; fi
   if [[ ! -x "$uv" ]]; then uv="$cache_dir/uv/bin/uv"; fi
   if [[ ! -x "$uv" ]]; then
+    if [[ "$scope" == user ]] && ! command -v curl >/dev/null; then
+      echo "install: bootstrapping Python requires curl with working HTTPS or an existing uv; provide either, or put Python 3.11+ on PATH" >&2
+      return 1
+    fi
     printf '%s\n' "install: downloading uv for Python bootstrap" >&2
     curl -fsSL https://astral.sh/uv/install.sh |
-      env UV_UNMANAGED_INSTALL="${uv%/*}" sh
+      env UV_UNMANAGED_INSTALL="${uv%/*}" sh || {
+      echo "install: could not download uv; check HTTPS connectivity and trusted certificates, or put uv on PATH" >&2
+      return 1
+    }
   fi
 
   printf '%s\n' "install: installing managed Python 3.11 with uv" >&2
   UV_PYTHON_INSTALL_DIR="$cache_dir/python" \
     UV_PYTHON_BIN_DIR="$cache_dir/python/bin" \
-    "$uv" python install 3.11
+    "$uv" python install 3.11 || {
+    echo "install: uv could not install Python 3.11; repair the uv bootstrap or put Python 3.11+ on PATH" >&2
+    return 1
+  }
 }
 
 main() {
-  local root target="" arch="" machine="" interpreter plan=0 force=0 termux_upgraded=0 arch_upgraded=0
+  local root target="" arch="" machine="" scope=system interpreter plan=0 force=0 termux_upgraded=0 arch_upgraded=0
   root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --plan) plan=1 ;;
       --force) force=1 ;;
-      --target | --arch)
+      --target | --arch | --scope)
         if [[ $# -lt 2 || -z "$2" || "$2" == -* ]]; then
           echo "install: $1 requires a value" >&2
           return 2
         fi
-        if [[ "$1" == --target ]]; then target="$2"; else arch="$2"; fi
+        case "$1" in
+          --target) target="$2" ;;
+          --arch) arch="$2" ;;
+          --scope) scope="$2" ;;
+        esac
         shift
         ;;
       --container | --host)
@@ -160,6 +177,27 @@ main() {
     *) echo "install: unsupported flavor: $target" >&2; return 2 ;;
   esac
 
+  case "$scope" in
+    system | user) ;;
+    *) echo "install: unsupported scope: $scope (expected system or user)" >&2; return 2 ;;
+  esac
+  if [[ "$scope" == user ]]; then
+    if [[ "$target" != ubuntu ]]; then
+      echo "install: --scope user is only available on Ubuntu" >&2
+      return 2
+    fi
+    if [[ "$plan" -eq 0 ]]; then
+      if [[ "$EUID" -eq 0 ]]; then
+        echo "install: --scope user must not run as root; rerun as your regular user" >&2
+        return 2
+      fi
+      case "$(uname -m)" in
+        aarch64 | arm64 | amd64 | x86_64) ;;
+        *) echo "install: --scope user supports only arm64 and x86_64" >&2; return 2 ;;
+      esac
+    fi
+  fi
+
   if [[ "$(uname -s)" == Darwin ]]; then
     case "$(uname -m)" in
       arm64) export PATH="/opt/homebrew/bin:/opt/homebrew/sbin:$PATH" ;;
@@ -175,26 +213,29 @@ main() {
       fi
       return 1
     fi
-    install_python "$target"
-    if [[ "$target" == arch ]]; then
-      arch_upgraded=1
-    fi
-    if [[ "$target" == termux ]]; then
-      termux_upgraded=1
-    fi
-    if ! interpreter="$(find_python)"; then
-      if [[ "$target" == debian || "$target" == ubuntu ]]; then
-        install_uv_python
+    if [[ "$scope" == user ]]; then
+      install_uv_python "$scope"
+      interpreter="$(find_python)" || interpreter=
+    else
+      install_python "$target"
+      if [[ "$target" == arch ]]; then
+        arch_upgraded=1
+      fi
+      if [[ "$target" == termux ]]; then
+        termux_upgraded=1
+      fi
+      if ! interpreter="$(find_python)" && [[ "$target" == debian || "$target" == ubuntu ]]; then
+        install_uv_python "$scope"
         interpreter="$(find_python)" || interpreter=
       fi
-      if [[ -z "$interpreter" ]]; then
-        echo "install: Python 3.11 or newer is required; install it and rerun" >&2
-        return 1
-      fi
+    fi
+    if [[ -z "$interpreter" ]]; then
+      echo "install: Python 3.11 or newer is required; install it and rerun" >&2
+      return 1
     fi
   fi
 
-  local args=(--target "$target")
+  local args=(--target "$target" --scope "$scope")
   if [[ "$plan" -eq 1 ]]; then args+=(--plan); fi
   if [[ "$force" -eq 1 ]]; then args+=(--force); fi
   if [[ -n "$arch" ]]; then args+=(--arch "$arch"); fi

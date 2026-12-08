@@ -12,6 +12,8 @@ from typing import Any
 
 
 TARGETS = ("macos", "debian", "ubuntu", "termux", "fedora", "amzn", "arch")
+UBUNTU_USER_TARGET = "ubuntu-user"
+_CATALOG_TARGETS = {*TARGETS, UBUNTU_USER_TARGET}
 
 
 class CatalogError(ValueError):
@@ -51,6 +53,7 @@ _BREW_TYPES = {
 _SELECTORS = {"on", "arch", "container", "needs"}
 _ARCHES = {"arm64", "x86_64"}
 _NATIVE = {"apt", "pkg", "dnf", "pacman"}
+_USER_PROVIDERS = {"system", "github", "uv", "bun", "shell-script", "bash-step"}
 _PROVIDER_FIELDS = {
     **{via: {"package"} for via in _NATIVE},
     "aur": {"package", "base"},
@@ -177,6 +180,13 @@ def _github_fields(
     return fields
 
 
+def _check_user_provider(via: str, targets: tuple[str, ...], where: str) -> None:
+    if UBUNTU_USER_TARGET in targets and via not in _USER_PROVIDERS:
+        raise CatalogError(
+            f"{where}.via: provider {via!r} is not allowed in Ubuntu user scope"
+        )
+
+
 def _check_aur(targets: tuple[str, ...], needs: tuple[str, ...], where: str) -> None:
     if targets != ("arch",):
         raise CatalogError(f"{where}.on: AUR variants must target only Arch")
@@ -288,6 +298,7 @@ def _fallback_fields(
     via = _text(value.get("via"), f"{where}.via")
     if via not in _PROVIDER_FIELDS:
         raise CatalogError(f"{where}: unknown fallback provider {via!r}")
+    _check_user_provider(via, targets, where)
     allowed = {"via", "arch", "needs"} | _PROVIDER_FIELDS[via]
     if unknown := value.keys() - allowed:
         raise CatalogError(f"{where}: unknown fields: {', '.join(sorted(unknown))}")
@@ -350,7 +361,8 @@ def _select(
                     raise CatalogError(
                         f"{where}: unknown fields: {', '.join(sorted(unknown))}"
                     )
-                targets = _list(spec.get("on"), f"{where}.on", set(TARGETS))
+                targets = _list(spec.get("on"), f"{where}.on", _CATALOG_TARGETS)
+                _check_user_provider(via, targets, where)
                 arches = (
                     _list(spec["arch"], f"{where}.arch", _ARCHES)
                     if "arch" in spec
@@ -485,10 +497,12 @@ def order_plan(nodes: Iterable[Node]) -> list[Node]:
 
 def load_plan(root: Path, target: str, arch: str, container: bool) -> list[Node]:
     """Validate both manifests and return a stable topological order for this host."""
-    if target not in TARGETS:
+    if target not in _CATALOG_TARGETS:
         raise CatalogError(f"unsupported target {target!r}")
     root = root.resolve()
     arch = normalize_arch(_text(arch, "architecture", _ID))
+    if target == UBUNTU_USER_TARGET and arch not in _ARCHES:
+        raise CatalogError("Ubuntu user scope supports only arm64 and x86_64")
     packages = _read_manifest(root, "packages.toml", "packages")
     steps = _read_manifest(root, "scripts/install/configure.toml", "steps")
     selected = _select(root, packages, steps, target, arch, container)

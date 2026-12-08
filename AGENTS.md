@@ -11,6 +11,10 @@ Personal dotfiles for macOS, Linux, and Termux using GNU Stow for symlink manage
 ./install.sh --plan                     # Show the selected dependency order without applying
 ./install.sh --plan --target arch --arch x86_64 --container
 
+# Ubuntu shared hosts: preview, then apply as your own user without sudo.
+./install.sh --plan --target ubuntu --scope user
+./install.sh --scope user
+
 # AL2023: Python 3.9 remains untouched; apply automatically installs Python 3.11.
 sudo dnf install -y python3.11          # Install Python 3.11 before a non-mutating preview
 ./install.sh --plan                     # Native AL2023 preview; --plan does not mutate
@@ -470,13 +474,36 @@ fragments must be safe to source and compatible with Bash 3.2. The installer
 calls the function from the checkout root in a fresh strict Bash process; don't
 rely on an earlier function's exports or working directory.
 
-Preview with `./install.sh --plan --target FLAVOR`; overrides are plan-only. A
-plan requires an available Python 3.11+ and never installs it. Real apply
-bootstraps Python with the host package manager if necessary. Debian and
-Ubuntu can use an isolated uv-managed runtime when the distro's Python is
+Preview with `./install.sh --plan --target FLAVOR`. Target, architecture, and
+host/container overrides are plan-only. A plan requires an available
+Python 3.11+ and never installs it. Real apply bootstraps Python with the host
+package manager if necessary. Debian and Ubuntu can use an isolated uv-managed
+runtime when the distro's Python is
 too old. Termux upgrades once before package installs, including any Python
 bootstrap. Arch performs a full `pacman -Syu` rather than a partial upgrade;
 the Python bootstrap can satisfy that upgrade if Python is not yet installed.
+
+### Ubuntu shared hosts
+
+`./install.sh --scope user` is opt-in on x86-64 and arm64 Ubuntu. It installs
+tools in your account and does not run APT or set up system services. It needs
+`curl`, `git`, `unzip`, `tar`, `gzip`, and working HTTPS trust; commands on
+`PATH` can come from cluster modules. If Stow or Zsh is missing, the installer
+builds it locally. The Stow build needs Make and Perl; the Zsh build needs Make,
+a C toolchain, and ncurses development files. If Python 3.11+ is missing on
+apply, the installer can bootstrap a private Python with uv; `--plan` still
+requires Python to be available and makes no changes.
+
+Use `./install.sh --plan --target ubuntu --scope user` to see the local
+package selection before applying. In the manifests, `on = ["ubuntu-user"]`
+selects this profile; `ubuntu-user` is not a CLI target. `--scope system`
+is the default and keeps the normal Ubuntu APT route. Stow handles home
+configuration the same way in either scope.
+
+The user profile does not stow the APT-specific `fd` and `bat` shims. If
+reusing a home directory with those shims already stowed, unstow that package
+first so the shims cannot mask the user-installed commands:
+`stow -D -d "$PWD/shims" -t "$HOME" linux` from the repo root.
 
 ### Adding new dotfiles
 1. Create package: `mkdir -p newpkg/.config/newpkg`

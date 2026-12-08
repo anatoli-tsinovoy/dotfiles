@@ -11,6 +11,10 @@ log_warn() { echo "⚠️  $*"; }
 command_exists() { command -v "$1" &>/dev/null; }
 
 run_privileged() {
+  if [[ "${DOTFILES_SCOPE:-system}" == "user" ]]; then
+    log_warn "Refusing privileged command in user scope: $*" >&2
+    return 1
+  fi
   if [[ $EUID -eq 0 ]]; then
     "$@"
   else
@@ -25,6 +29,32 @@ get_arch() {
   aarch64 | arm64) echo "aarch64" ;;
   *) echo "$arch" ;;
   esac
+}
+
+verify_user_download() (
+  cd -- "$1"
+  if [[ ! "$3" =~ ^[[:xdigit:]]{64}$ ]] ||
+    ! printf '%s  %s\n' "$3" "$2" | sha256sum --check --status; then
+    log_warn "SHA-256 verification failed for $2" >&2
+    return 1
+  fi
+)
+
+check_user_bin_link() {
+  local target="$1" link="$2"
+  if [[ -e "$link" || -L "$link" ]]; then
+    if [[ ! -L "$link" || "$(readlink -- "$link")" != "$target" ]]; then
+      log_warn "Refusing to replace existing $link" >&2
+      return 1
+    fi
+  fi
+}
+
+publish_user_bin_link() {
+  local target="$1" link="$2"
+  if [[ ! -L "$link" || "$(readlink -- "$link")" != "$target" ]]; then
+    ln -sT -- "$target" "$link"
+  fi
 }
 
 get_arch_deb() {
@@ -157,6 +187,47 @@ install_neovim() {
   log_ok "neovim installed to $install_dir"
 }
 
+install_neovim_user() (
+  local install_dir="$HOME/.local/share/dotfiles/neovim"
+  local bindir="$HOME/.local/bin"
+  local arch tmpdir payload
+
+  check_user_bin_link "$install_dir/bin/nvim" "$bindir/nvim"
+  if [[ ! -e "$install_dir" && ! -L "$install_dir" ]]; then
+    arch="$(get_arch)"
+    case "$arch" in
+    x86_64) ;;
+    aarch64) arch="arm64" ;;
+    *)
+      log_warn "Unsupported architecture for Neovim: $arch" >&2
+      return 1
+      ;;
+    esac
+
+    log_info "Installing Neovim from its official release..."
+    mkdir -p -- "${install_dir%/*}"
+    tmpdir="$(mktemp -d "${install_dir}.XXXXXX")"
+    trap 'rm -rf -- "$tmpdir"' EXIT
+    payload="$tmpdir/neovim"
+    mkdir -- "$payload"
+    curl -fsSL "https://github.com/neovim/neovim/releases/latest/download/nvim-linux-${arch}.tar.gz" -o "$tmpdir/nvim.tar.gz"
+    tar -xzf "$tmpdir/nvim.tar.gz" -C "$payload" --strip-components=1
+  else
+    payload="$install_dir"
+  fi
+
+  if [[ ! -x "$payload/bin/nvim" || ! -d "$payload/share/nvim/runtime" ]]; then
+    log_warn "Neovim distribution is incomplete at $payload" >&2
+    return 1
+  fi
+  if [[ "$payload" != "$install_dir" ]]; then
+    mv -T -- "$payload" "$install_dir"
+  fi
+  mkdir -p -- "$bindir"
+  publish_user_bin_link "$install_dir/bin/nvim" "$bindir/nvim"
+  log_ok "Neovim available at $bindir/nvim"
+)
+
 install_tmux() {
   local bindir="$HOME/.local/bin"
   local target_tmux="$bindir/tmux"
@@ -235,6 +306,69 @@ install_node() {
   run_privileged apt-get install -y nodejs
   log_ok "Node.js installed ($(/usr/bin/node --version), npm $(/usr/bin/npm --version))"
 }
+
+install_node_user() (
+  local install_dir="$HOME/.local/share/dotfiles/node"
+  local bindir="$HOME/.local/bin"
+  local dist_url="https://nodejs.org/dist"
+  local arch cmd version archive sha256 tmpdir payload
+  local commands=(node npm npx)
+
+  for cmd in "${commands[@]}"; do
+    check_user_bin_link "$install_dir/bin/$cmd" "$bindir/$cmd"
+  done
+  if [[ ! -e "$install_dir" && ! -L "$install_dir" ]]; then
+    arch="$(get_arch)"
+    case "$arch" in
+    x86_64) arch="x64" ;;
+    aarch64) arch="arm64" ;;
+    *)
+      log_warn "Unsupported architecture for Node.js: $arch" >&2
+      return 1
+      ;;
+    esac
+
+    version="$(curl -fsSL "$dist_url/index.tab" |
+      awk -F '\t' '$1 ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ && $10 != "-" && !found { print $1; found=1 }')"
+    if [[ -z "$version" ]]; then
+      log_warn "Could not find the current Node.js LTS in the official release index" >&2
+      return 1
+    fi
+    archive="node-${version}-linux-${arch}.tar.gz"
+    log_info "Installing Node.js LTS $version from its official distribution..."
+    mkdir -p -- "${install_dir%/*}"
+    tmpdir="$(mktemp -d "${install_dir}.XXXXXX")"
+    trap 'rm -rf -- "$tmpdir"' EXIT
+    sha256="$(curl -fsSL "$dist_url/$version/SHASUMS256.txt" |
+      awk -v archive="$archive" '$2 == archive { print $1 }')"
+    curl -fsSL "$dist_url/$version/$archive" -o "$tmpdir/$archive"
+    verify_user_download "$tmpdir" "$archive" "$sha256"
+    payload="$tmpdir/node"
+    mkdir -- "$payload"
+    tar -xzf "$tmpdir/$archive" -C "$payload" --strip-components=1
+  else
+    payload="$install_dir"
+  fi
+
+  if [[ -e "$payload/bin/corepack" || -L "$payload/bin/corepack" ]]; then
+    check_user_bin_link "$install_dir/bin/corepack" "$bindir/corepack"
+    commands+=(corepack)
+  fi
+  for cmd in "${commands[@]}"; do
+    if [[ ! -x "$payload/bin/$cmd" ]]; then
+      log_warn "Node.js distribution is missing executable $payload/bin/$cmd" >&2
+      return 1
+    fi
+  done
+  if [[ "$payload" != "$install_dir" ]]; then
+    mv -T -- "$payload" "$install_dir"
+  fi
+  mkdir -p -- "$bindir"
+  for cmd in "${commands[@]}"; do
+    publish_user_bin_link "$install_dir/bin/$cmd" "$bindir/$cmd"
+  done
+  log_ok "Node.js available at $bindir/node"
+)
 
 install_bun() {
   if command_exists bun; then
@@ -325,6 +459,136 @@ install_aws_cli() {
   rm -rf "$tmp_dir"
   log_ok "AWS CLI installed ($(aws --version 2>&1))"
 }
+
+install_aws_cli_user() (
+  local install_dir="$HOME/.local/share/dotfiles/aws-cli"
+  local bindir="$HOME/.local/bin"
+  local arch tmpdir
+
+  if command_exists aws || [[ -x "$bindir/aws" ]]; then
+    log_skip "AWS CLI already available"
+    return 0
+  fi
+  arch="$(get_arch)"
+  case "$arch" in
+  x86_64 | aarch64) ;;
+  *)
+    log_warn "Unsupported AWS CLI architecture: $arch" >&2
+    return 1
+    ;;
+  esac
+  if ! command_exists unzip; then
+    log_warn "AWS CLI user install needs unzip on PATH; load it or ask your system administrator." >&2
+    return 1
+  fi
+  check_user_bin_link "$install_dir/v2/current/bin/aws" "$bindir/aws"
+  check_user_bin_link "$install_dir/v2/current/bin/aws_completer" "$bindir/aws_completer"
+  if [[ -e "$install_dir" || -L "$install_dir" ]]; then
+    log_warn "Refusing to replace existing $install_dir" >&2
+    return 1
+  fi
+
+  log_info "Installing AWS CLI v2 from the official installer..."
+  tmpdir="$(mktemp -d)"
+  trap 'rm -rf -- "$tmpdir"' EXIT
+  curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-${arch}.zip" -o "$tmpdir/awscliv2.zip"
+  unzip -q "$tmpdir/awscliv2.zip" -d "$tmpdir"
+  mkdir -p -- "$bindir" "${install_dir%/*}"
+  "$tmpdir/aws/install" --bin-dir "$bindir" --install-dir "$install_dir"
+  log_ok "AWS CLI installed ($( "$bindir/aws" --version 2>&1))"
+)
+
+install_jq_user() (
+  local bindir="$HOME/.local/bin"
+  local version="1.8.2"
+  local arch asset sha256 tmpdir
+
+  if command_exists jq || [[ -x "$bindir/jq" ]]; then
+    log_skip "jq already available"
+    return 0
+  fi
+  if [[ -e "$bindir/jq" || -L "$bindir/jq" ]]; then
+    log_warn "Refusing to replace existing $bindir/jq" >&2
+    return 1
+  fi
+  arch="$(get_arch)"
+  case "$arch" in
+  x86_64)
+    asset="jq-linux-amd64"
+    sha256="b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f"
+    ;;
+  aarch64)
+    asset="jq-linux-arm64"
+    sha256="8b85c817833814ddca00a144c33705546355afccf0cf39b188f3cdb48b852309"
+    ;;
+  *)
+    log_warn "Unsupported architecture for jq: $arch" >&2
+    return 1
+    ;;
+  esac
+
+  log_info "Installing jq $version from its official release..."
+  mkdir -p -- "$bindir"
+  tmpdir="$(mktemp -d "$bindir/.jq.XXXXXX")"
+  trap 'rm -rf -- "$tmpdir"' EXIT
+  curl -fsSL "https://github.com/jqlang/jq/releases/download/jq-${version}/${asset}" -o "$tmpdir/$asset"
+  verify_user_download "$tmpdir" "$asset" "$sha256"
+  chmod 755 "$tmpdir/$asset"
+  ln -T -- "$tmpdir/$asset" "$bindir/jq"
+  log_ok "jq installed to $bindir/jq"
+)
+
+install_zsh_user() (
+  local install_dir="$HOME/.local/share/dotfiles/zsh"
+  local bindir="$HOME/.local/bin"
+  local version="5.9.2"
+  local sha256="36fa734374b44783582cec09bcd67822e2f992c779ec1624ab5596df078d2f81"
+  local archive="zsh-${version}.tar.xz"
+  local tool tmpdir
+
+  if command_exists zsh || [[ -x "$bindir/zsh" ]]; then
+    log_skip "Zsh already available"
+    return 0
+  fi
+  check_user_bin_link "$install_dir/bin/zsh" "$bindir/zsh"
+  if [[ ! -x "$install_dir/bin/zsh" ]]; then
+    if [[ -e "$install_dir" || -L "$install_dir" ]]; then
+      log_warn "Refusing to replace existing $install_dir" >&2
+      return 1
+    fi
+    for tool in curl tar xz sha256sum make; do
+      if ! command_exists "$tool"; then
+        log_warn "Zsh user build needs $tool on PATH; load your build environment or provide an existing zsh." >&2
+        return 1
+      fi
+    done
+    if [[ -z "${CC:-}" ]] && ! command_exists cc && ! command_exists gcc && ! command_exists clang; then
+      log_warn "Zsh user build needs a native C compiler; load your build environment or provide an existing zsh." >&2
+      return 1
+    fi
+
+    log_info "Building Zsh $version from its official source archive..."
+    mkdir -p -- "${install_dir%/*}"
+    tmpdir="$(mktemp -d "${install_dir}.XXXXXX")"
+    trap 'rm -rf -- "$tmpdir"' EXIT
+    curl -fsSL "https://www.zsh.org/pub/$archive" -o "$tmpdir/$archive"
+    verify_user_download "$tmpdir" "$archive" "$sha256"
+    tar -xJf "$tmpdir/$archive" -C "$tmpdir"
+    (
+      cd -- "$tmpdir/zsh-$version"
+      if ! ./configure --prefix="$install_dir"; then
+        log_warn "Zsh configure failed; ensure the C toolchain and ncurses/Tinfo development files are available." >&2
+        return 1
+      fi
+      make
+      make DESTDIR="$tmpdir/stage" install
+    )
+    mv -T -- "$tmpdir/stage$install_dir" "$install_dir"
+  fi
+  mkdir -p -- "$bindir"
+  publish_user_bin_link "$install_dir/bin/zsh" "$bindir/zsh"
+  log_ok "Zsh available at $bindir/zsh"
+)
 
 
 install_glow() {

@@ -1,18 +1,18 @@
 [steps]
 prepare-local = [
   { on = ["macos", "debian", "ubuntu", "termux", "fedora", "arch"], file = "scripts/install/configure-common.sh", function = "configure_prepare_local" },
-  { on = ["amzn"], file = "scripts/install/configure-common.sh", function = "configure_prepare_local", needs = ["tar", "gzip"] },
+  { on = ["amzn", "ubuntu-user"], file = "scripts/install/configure-common.sh", function = "configure_prepare_local", needs = ["tar", "gzip"] },
 ]
 setup-zsh-plugins = [
-  { on = ["macos", "debian", "ubuntu", "termux", "fedora", "amzn", "arch"], file = "scripts/install/configure-common.sh", function = "configure_setup_zsh_plugins", needs = ["prepare-local", "git"], after_packages = true },
+  { on = ["macos", "debian", "ubuntu", "ubuntu-user", "termux", "fedora", "amzn", "arch"], file = "scripts/install/configure-common.sh", function = "configure_setup_zsh_plugins", needs = ["prepare-local", "git"], after_packages = true },
 ]
 prepare-stow = [
   { on = ["macos"], file = "scripts/install/configure-common.sh", function = "configure_prepare_stow", needs = ["prepare-local", "setup-zsh-plugins", "configure-macos-btop"], after_packages = true },
-  { on = ["debian", "ubuntu", "fedora", "amzn", "arch"], file = "scripts/install/configure-common.sh", function = "configure_prepare_stow", needs = ["prepare-local", "setup-zsh-plugins", "initialize-git-lfs"], after_packages = true },
+  { on = ["debian", "ubuntu", "ubuntu-user", "fedora", "amzn", "arch"], file = "scripts/install/configure-common.sh", function = "configure_prepare_stow", needs = ["prepare-local", "setup-zsh-plugins", "initialize-git-lfs"], after_packages = true },
   { on = ["termux"], file = "scripts/install/configure-common.sh", function = "configure_prepare_stow", needs = ["prepare-local", "setup-zsh-plugins"], after_packages = true },
 ]
 initialize-git-lfs = [
-  { on = ["debian", "ubuntu", "fedora", "amzn", "arch"], file = "scripts/install/configure-linux.sh", function = "configure_initialize_git_lfs", after_packages = true },
+  { on = ["debian", "ubuntu", "ubuntu-user", "fedora", "amzn", "arch"], file = "scripts/install/configure-linux.sh", function = "configure_initialize_git_lfs", after_packages = true },
 ]
 configure-macos-keycastr-settings = [
   { on = ["macos"], file = "scripts/install/configure-macos.sh", function = "configure_macos_keycastr_settings", needs = ["keycastr"], after_packages = true },
@@ -27,23 +27,23 @@ configure-macos-btop = [
   { on = ["macos"], file = "scripts/install/configure-macos.sh", function = "configure_macos_btop", needs = ["configure-macos-finder", "btop"] },
 ]
 stow-common = [
-  { on = ["macos", "debian", "ubuntu", "termux", "fedora", "amzn", "arch"], file = "scripts/install/configure-common.sh", function = "configure_stow_common", needs = ["prepare-stow", "stow"] },
+  { on = ["macos", "debian", "ubuntu", "ubuntu-user", "termux", "fedora", "amzn", "arch"], file = "scripts/install/configure-common.sh", function = "configure_stow_common", needs = ["prepare-stow", "stow"] },
 ]
 setup-zsh-completions = [
-  { on = ["macos", "debian", "ubuntu", "termux", "fedora", "amzn", "arch"], file = "scripts/install/configure-common.sh", function = "configure_setup_zsh_completions", needs = ["stow-common"] },
+  { on = ["macos", "debian", "ubuntu", "ubuntu-user", "termux", "fedora", "amzn", "arch"], file = "scripts/install/configure-common.sh", function = "configure_setup_zsh_completions", needs = ["stow-common"] },
 ]
 setup-omp-plugins = [
-  { on = ["macos", "debian", "ubuntu", "termux", "fedora", "amzn", "arch"], file = "scripts/install/configure-common.sh", function = "configure_setup_omp_plugins", needs = ["setup-zsh-completions"] },
+  { on = ["macos", "debian", "ubuntu", "ubuntu-user", "termux", "fedora", "amzn", "arch"], file = "scripts/install/configure-common.sh", function = "configure_setup_omp_plugins", needs = ["setup-zsh-completions"] },
 ]
 apply-tern-settings = [
-  { on = ["macos", "debian", "ubuntu", "fedora", "amzn", "arch"], file = "scripts/install/configure-common.sh", function = "configure_apply_tern_settings", needs = ["setup-omp-plugins", "jq"] },
+  { on = ["macos", "debian", "ubuntu", "ubuntu-user", "fedora", "amzn", "arch"], file = "scripts/install/configure-common.sh", function = "configure_apply_tern_settings", needs = ["setup-omp-plugins", "jq"] },
 ]
 stow-zsh = [
-  { on = ["macos", "debian", "ubuntu", "fedora", "amzn", "arch"], file = "scripts/install/configure-common.sh", function = "configure_stow_zsh", needs = ["setup-zsh-completions", "setup-omp-plugins", "apply-tern-settings", "stow-common", "stow"] },
+  { on = ["macos", "debian", "ubuntu", "ubuntu-user", "fedora", "amzn", "arch"], file = "scripts/install/configure-common.sh", function = "configure_stow_zsh", needs = ["setup-zsh-completions", "setup-omp-plugins", "apply-tern-settings", "stow-common", "stow"] },
   { on = ["termux"], file = "scripts/install/configure-common.sh", function = "configure_stow_zsh", needs = ["setup-zsh-completions", "setup-omp-plugins", "stow-common", "stow"] },
 ]
 configure-local-gitconfig = [
-  { on = ["debian", "ubuntu", "fedora", "amzn", "arch", "termux"], file = "scripts/install/configure-common.sh", function = "configure_touch_gitconfig_local", needs = ["stow-zsh"] },
+  { on = ["debian", "ubuntu", "ubuntu-user", "fedora", "amzn", "arch", "termux"], file = "scripts/install/configure-common.sh", function = "configure_touch_gitconfig_local", needs = ["stow-zsh"] },
 ]
 configure-arch-desktop = [
   { on = ["arch"], arch = ["x86_64"], file = "scripts/install/configure-arch.sh", function = "configure_stow_arch_desktop", needs = ["stow-zsh", "configure-local-gitconfig", "stow"], after_packages = true },

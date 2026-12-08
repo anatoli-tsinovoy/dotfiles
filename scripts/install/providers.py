@@ -68,13 +68,14 @@ def _node_label(node: Node) -> str:
 
 
 def _environment(
-    root: Path, *, target: str, arch: str, container: bool, force: bool
+    root: Path, *, target: str, arch: str, container: bool, force: bool, scope: str
 ) -> dict[str, str]:
     env = os.environ.copy()
     env.update(
         {
             "DOTFILES_ROOT": str(root),
             "DOTFILES_TARGET": target,
+            "DOTFILES_SCOPE": scope,
             "DOTFILES_ARCH": arch,
             "DOTFILES_CONTAINER": "1" if container else "0",
             "DOTFILES_STOW_FORCE": "1" if force else "0",
@@ -676,14 +677,22 @@ def apply(
     arch: str,
     container: bool,
     force: bool,
+    scope: str = "system",
     termux_upgraded: bool = False,
     arch_upgraded: bool = False,
 ) -> None:
     """Execute selected plan nodes in topological order, batching safe neighbors."""
-    root = Path(root).resolve()
-    env = _environment(root, target=target, arch=arch, container=container, force=force)
-    pkg_upgraded = target == "termux" and termux_upgraded
     running_as_root = os.geteuid() == 0
+    if scope == "user":
+        if target != "ubuntu":
+            raise ExecutionError("--scope user is only supported on Ubuntu")
+        if running_as_root:
+            raise ExecutionError("--scope user must be run as a non-root user")
+    root = Path(root).resolve()
+    env = _environment(
+        root, target=target, arch=arch, container=container, force=force, scope=scope
+    )
+    pkg_upgraded = target == "termux" and termux_upgraded
     arch_upgraded = target == "arch" and arch_upgraded
     completed: set[str] = set()
     checked: set[str] = set()
