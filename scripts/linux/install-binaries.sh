@@ -544,6 +544,10 @@ install_zsh_user() (
   local version="5.9.2"
   local sha256="36fa734374b44783582cec09bcd67822e2f992c779ec1624ab5596df078d2f81"
   local archive="zsh-${version}.tar.xz"
+  local ncurses_version="6.6"
+  local ncurses_sha256="355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11"
+  local ncurses_archive="ncurses-${ncurses_version}.tar.gz"
+  local ncurses_src ncurses_prefix
   local tool tmpdir
 
   if command_exists zsh || [[ -x "$bindir/zsh" ]]; then
@@ -556,7 +560,7 @@ install_zsh_user() (
       log_warn "Refusing to replace existing $install_dir" >&2
       return 1
     fi
-    for tool in curl tar xz sha256sum make; do
+    for tool in curl tar gzip xz sha256sum make; do
       if ! command_exists "$tool"; then
         log_warn "Zsh user build needs $tool on PATH; load your build environment or provide an existing zsh." >&2
         return 1
@@ -567,17 +571,39 @@ install_zsh_user() (
       return 1
     fi
 
-    log_info "Building Zsh $version from its official source archive..."
     mkdir -p -- "${install_dir%/*}"
     tmpdir="$(mktemp -d "${install_dir}.XXXXXX")"
     trap 'rm -rf -- "$tmpdir"' EXIT
+
+    log_info "Building ncurses $ncurses_version privately for Zsh..."
+    ncurses_src="$tmpdir/ncurses-$ncurses_version"
+    ncurses_prefix="$tmpdir/ncurses"
+    curl -fsSL "https://ftp.gnu.org/pub/gnu/ncurses/$ncurses_archive" -o "$tmpdir/$ncurses_archive"
+    verify_user_download "$tmpdir" "$ncurses_archive" "$ncurses_sha256"
+    tar -xzf "$tmpdir/$ncurses_archive" -C "$tmpdir"
+    (
+      cd -- "$ncurses_src"
+      # Static PIC lets the executable and its loadable modules use the same archive.
+      CFLAGS="${CFLAGS--O2} -fPIC" ./configure --prefix="$ncurses_prefix" \
+        --enable-widec --disable-overwrite --without-shared --without-debug \
+        --without-ada --without-cxx --without-cxx-binding --without-gpm --without-pkg-config \
+        --without-progs --without-tests --without-manpages --disable-db-install \
+        --with-default-terminfo-dir=/usr/share/terminfo \
+        --with-terminfo-dirs=/etc/terminfo:/lib/terminfo:/usr/share/terminfo
+      make -C include install.includes
+      make -C ncurses libs
+    )
+
+    log_info "Building Zsh $version from its official source archive..."
     curl -fsSL "https://www.zsh.org/pub/$archive" -o "$tmpdir/$archive"
     verify_user_download "$tmpdir" "$archive" "$sha256"
     tar -xJf "$tmpdir/$archive" -C "$tmpdir"
     (
       cd -- "$tmpdir/zsh-$version"
-      if ! ./configure --prefix="$install_dir"; then
-        log_warn "Zsh configure failed; ensure the C toolchain and ncurses/Tinfo development files are available." >&2
+      if ! CPPFLAGS="-I$ncurses_prefix/include${CPPFLAGS:+ $CPPFLAGS}" \
+        LDFLAGS="-L$ncurses_src/lib${LDFLAGS:+ $LDFLAGS}" \
+        ./configure --prefix="$install_dir" --with-term-lib=ncursesw; then
+        log_warn "Zsh configure failed; ensure a working native C toolchain is available." >&2
         return 1
       fi
       make

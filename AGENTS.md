@@ -489,10 +489,11 @@ the Python bootstrap can satisfy that upgrade if Python is not yet installed.
 tools in your account and does not run APT or set up system services. It needs
 `curl`, `git`, `unzip`, `tar`, `gzip`, and working HTTPS trust; commands on
 `PATH` can come from cluster modules. If Stow or Zsh is missing, the installer
-builds it locally. The Stow build needs Make and Perl; the Zsh build needs Make,
-a C toolchain, and ncurses development files. If Python 3.11+ is missing on
-apply, the installer can bootstrap a private Python with uv; `--plan` still
-requires Python to be available and makes no changes.
+builds it locally. The Stow build needs Make and Perl; the Zsh build needs
+Make, `xz`, and a native C toolchain, but no system ncurses development package.
+If Python 3.11+ is missing on apply, the installer can bootstrap a private
+Python with uv; `--plan` still requires Python to be available and makes no
+changes.
 
 Use `./install.sh --plan --target ubuntu --scope user` to see the local
 package selection before applying. In the manifests, `on = ["ubuntu-user"]`
