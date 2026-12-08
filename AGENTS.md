@@ -303,6 +303,20 @@ don't inherit a stale `SHELL=/bin/bash` from an existing desktop session.
   or the next `install.sh` reverts them.
 - `tern/themes/*.css` are only read by Tern, so they are symlinked into `<config dir>/themes/`.
 
+## OMP plugins
+
+`scripts/install/configure-common.sh` holds the single list of OMP plugins.
+If `omp` is on `PATH`, bootstrap attempts every plugin in that list. All
+installs are best effort: bootstrap warns on each failure and continues.
+Git runs noninteractively, so SSH sources need working SSH credentials and
+preconfigured host trust.
+
+OMP manages `package.json`, `bun.lock`, and `omp-plugins.lock.json` in the
+machine's plugin directory (normally `~/.omp/plugins/`). These files are local
+state, not tracked or stowed. If an older manifest still lists inaccessible
+dependencies, back up the local manifest and remove those entries before
+rerunning bootstrap. OMP resolves the whole manifest even when installing
+just one plugin.
 
 ## Ghostty
 
