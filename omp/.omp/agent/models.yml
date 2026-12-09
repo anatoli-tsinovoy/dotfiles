@@ -6,6 +6,15 @@ providers:
   bedrock-mantle:
     apiKey: "!cat $HOME/.omp/agent/keys/bedrock"
 
+  doubleai:
+    baseUrl: https://inference.aai-internal.com/v1
+    api: openai-completions
+    apiKey: "!cat $HOME/.omp/agent/keys/deepseek"
+    models:
+      - id: deepseek-v4.1-1017-da
+        name: DeepSeek V4.1 (DoubleAI)
+        contextWindow: 1000000
+
   mlx-lm:
     baseUrl: http://localhost:8080/v1
     api: openai-completions
