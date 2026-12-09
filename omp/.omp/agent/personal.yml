@@ -12,7 +12,6 @@ modelRoles:
   task: openai-codex/gpt-6-luna:max
   commit: openai-codex/gpt-6-luna:low
   tiny: openai-codex/gpt-6-luna:medium
-  advisor: openai-codex/gpt-6-luna:high
   # Uses Codex OAuth web search, overriding the regular API web role.
   web: openai-codex/gpt-6-luna
   judge: openai-codex/gpt-6-luna
@@ -31,6 +30,7 @@ task:
 
 enabledModels:
   - openai-codex/*
+  - doubleai/deepseek-v4.1-1017-da
   - llama.cpp/*
   - mlx-lm/*
 
