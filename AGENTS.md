@@ -318,6 +318,13 @@ dependencies, back up the local manifest and remove those entries before
 rerunning bootstrap. OMP resolves the whole manifest even when installing
 just one plugin.
 
+## TDM (macOS)
+
+Run `./install.sh` on macOS to build and install TDM. The build requires the Xcode
+Command Line Tools. In Spotlight, search for `tdm` and open **TDM - Toggle Appearance**
+to switch between Light and Dark without disabling Auto or opening Control Center.
+TDM relies on a private macOS API and may stop working after a macOS update.
+
 ## Ghostty
 
 Ghostty config lives in `ghostty/.config/ghostty/` and stows to `~/.config/ghostty/`.

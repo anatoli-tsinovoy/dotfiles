@@ -26,6 +26,9 @@ configure-macos-finder = [
 configure-macos-btop = [
   { on = ["macos"], file = "scripts/install/configure-macos.sh", function = "configure_macos_btop", needs = ["configure-macos-finder", "btop"] },
 ]
+configure-macos-toggle-appearance = [
+  { on = ["macos"], file = "scripts/install/configure-macos.sh", function = "configure_macos_toggle_appearance" },
+]
 stow-common = [
   { on = ["macos", "debian", "ubuntu", "ubuntu-user", "termux", "fedora", "amzn", "arch"], file = "scripts/install/configure-common.sh", function = "configure_stow_common", needs = ["prepare-stow", "stow"] },
 ]

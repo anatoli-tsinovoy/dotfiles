@@ -18,6 +18,11 @@ configure_macos_btop() {
   bash "$DOTFILES_ROOT/scripts/macos/btop/install-btop.sh"
 }
 
+configure_macos_toggle_appearance() {
+  configure_log_info "Installing TDM - Toggle Appearance..."
+  bash "$DOTFILES_ROOT/scripts/macos/toggle-appearance/install-toggle-appearance.sh"
+}
+
 configure_macos_keycastr_settings() {
   local plist="$DOTFILES_ROOT/keycastr/io.github.keycastr.plist"
   local key
