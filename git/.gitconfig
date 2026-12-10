@@ -46,7 +46,8 @@
   autoStash = true
   updateRefs = true
 [interactive]
-  diffFilter = delta --color-only
+  # Tern themes only customize ANSI 0–15; use delta's light/dark RGB fills there.
+  diffFilter = "if [ \"${TERM_PROGRAM:-}\" = tern ]; then set -- --true-color=always --minus-style='normal auto' --minus-emph-style='normal auto' --plus-style='normal auto' --plus-emph-style='normal auto'; fi; exec delta --color-only \"$@\""
 [delta]
   navigate = true
   side-by-side = true
