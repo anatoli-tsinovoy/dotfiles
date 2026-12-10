@@ -52,9 +52,9 @@ task:
   enableLsp: true
   eager: always
   agentServiceTierOverrides:
-    scout: priority
-    task: priority
-    sonic: priority
+    scout: none
+    task: none
+    sonic: none
   agentCompactionThresholdOverrides:
     scout: 500000
     task: 500000
