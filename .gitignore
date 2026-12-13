@@ -26,6 +26,7 @@ omp/.omp/logs
 omp/.omp/puppeteer
 omp/.omp/agent/omp-gdrive
 omp/.omp/agent/omp-slack
+omp/.omp/agent/omp-notion/
 omp/.omp/agent/prompt-stash
 omp/.omp/agent/sessions
 omp/.omp/agent/terminal-sessions
