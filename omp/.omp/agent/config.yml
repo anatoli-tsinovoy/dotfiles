@@ -86,8 +86,6 @@ terminal:
   showImages: true
 generate_image:
   enabled: true
-edit:
-  mode: hashline
 astGrep:
   enabled: true
 composer:
