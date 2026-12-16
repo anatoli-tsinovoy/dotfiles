@@ -2,12 +2,28 @@ return {
     profiles = {
         default = {
             leading = {
-                "apple-menu",
-                "app-menu",
                 "workspaces",
                 "scratchpads",
             },
             theme = "dotfiles",
+            -- OmniWM drops lower-ranked widgets first when the bar fills up.
+            priority = {
+                "audio-output",
+                "input-source",
+                "volume",
+                "workspaces",
+                "clock",
+                "control-center",
+                "omniwm",
+                "hidden-bar",
+                "battery-details",
+                "wifi",
+                "notifications",
+                "scratchpads",
+                "system-stats",
+                "media",
+                "active-window",
+            },
             trailing = {
                 "media",
                 "notifications",

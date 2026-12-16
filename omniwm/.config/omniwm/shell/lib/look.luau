@@ -121,6 +121,8 @@ look = require("../lib/skin")({
             item = item >= 16 and math.min(metrics.item, item) or metrics.item,
             icon = 16 * metrics.scale,
             slot = 19 * metrics.scale,
+            -- Keep padding and gaps fixed when a focused empty workspace appears.
+            tight = true,
         }
     end,
     workspacePill = function(pill, workspace, _, metrics)
