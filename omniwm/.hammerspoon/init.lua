@@ -8,11 +8,12 @@ local function dismissNotificationBanners()
 
   local banners = {}
   local function collect(element)
-    -- Notification Center history reuses the same banner subrole.
+    -- Notification Center history reuses the same notification subroles.
     if element:attributeValue("AXIdentifier") == "AXNotificationListItems" then
       return
     end
-    if element:attributeValue("AXSubrole") == "AXNotificationCenterBanner" then
+    local subrole = element:attributeValue("AXSubrole")
+    if subrole == "AXNotificationCenterBanner" or subrole == "AXNotificationCenterAlert" then
       banners[#banners + 1] = element
       return
     end
