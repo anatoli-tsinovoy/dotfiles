@@ -611,7 +611,7 @@ local settings: OmniWMSettings = {
             id = "moveWindowToMonitor.down",
         },
         {
-            binding = "Control+Option+Up Arrow",
+            binding = "Unassigned",
             id = "toggleFullscreen",
         },
         {
@@ -787,7 +787,7 @@ local settings: OmniWMSettings = {
             id = "cycleWindowSecondarySpanBackward",
         },
         {
-            binding = "Unassigned",
+            binding = "Control+Option+Up Arrow",
             id = "toggleContainerFullPrimarySpan",
         },
         {
