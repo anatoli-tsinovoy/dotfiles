@@ -5,6 +5,7 @@ local SOURCE_CUTOUTS = {
 }
 local UNKNOWN_SOURCE_CUTOUT = "M4.8 5.6 C4.8 2.1 10.2 2.1 10.2 5.2 C10.2 7.1 8.2 7.1 8.2 8.5 H6.8 C6.8 6.5 8.8 6.4 8.8 5.2 C8.8 3.9 6.2 3.9 6.2 5.6 Z M6.8 9.5 H8.2 V11 H6.8 Z"
 
+local BAR_EDGE_PADDING = 12
 local look
 local appFontMapAvailable, APP_FONT_MAP = pcall(function()
     return require("./app-font-map")
@@ -125,6 +126,11 @@ look = require("../lib/skin")({
             tight = true,
         }
     end,
+    workspaceGroup = function(_, pills, _, style)
+        if not style.vertical then
+            return ui.row{ gap = 0, ui.box{ w = BAR_EDGE_PADDING, h = 1 }, ui.row(pills) }
+        end
+    end,
     workspacePill = function(pill, workspace, _, metrics)
         if metrics.indicator == "pills" then
             pill.fill = "background"
@@ -174,6 +180,7 @@ look = require("../lib/skin")({
             end
         else
             addText(model.showDate and (model.date .. " " .. model.time) or model.time)
+            return ui.row{ gap = 0, look.bar(ctx, props), ui.box{ w = BAR_EDGE_PADDING, h = 1 } }
         end
         return look.bar(ctx, props)
     end,
