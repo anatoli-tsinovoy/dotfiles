@@ -72,6 +72,9 @@ set-macos-default-shell = [
 setup-chrome-pwas = [
   { on = ["macos"], file = "scripts/install/configure-macos.sh", function = "configure_setup_chrome_pwas", needs = ["set-macos-default-shell", "google-chrome"] },
 ]
+setup-sidenote = [
+  { on = ["macos"], file = "scripts/install/configure-macos.sh", function = "configure_setup_sidenote", needs = ["setup-omp-plugins", "jq", "bun", "omp", "google-chrome"] },
+]
 stow-linux-shims = [
   { on = ["debian", "ubuntu"], file = "scripts/install/configure-linux.sh", function = "configure_stow_linux_shims", needs = ["configure-local-gitconfig", "stow"] },
 ]

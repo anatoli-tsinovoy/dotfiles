@@ -145,6 +145,26 @@ configure_set_macos_default_shell() {
   configure_log_ok "Login shell set to $shell (open a new terminal to apply)"
 }
 
+configure_setup_sidenote() {
+  local plugin_dir
+
+  if ! plugin_dir="$(omp plugin list --json | jq -er '.npm[] | select(.name == "sidenote" and .enabled) | .path')" || [[ -z "$plugin_dir" ]]; then
+    configure_log_warn "Could not locate an enabled Sidenote plugin. Check github-personal SSH access and omp plugin list, then rerun ./install.sh." >&2
+    return 0
+  fi
+
+  configure_log_info "Registering the Sidenote bridge..."
+  if ! bun "$plugin_dir/plugins/sidenote/setup.mjs" omp install; then
+    configure_log_warn "Could not register the Sidenote bridge. Run /sidenote-setup in omp to retry." >&2
+    return 0
+  fi
+
+  configure_log_info "In chrome://extensions, enable Developer mode and click Load unpacked."
+  configure_log_info "Press Command+Shift+G and select ~/.local/share/sidenote/companion/chrome."
+  configure_log_info "In Chrome, open Sidenote → Choose terminals, save a terminal, then launch omp with Open in."
+  configure_log_info "After plugin updates, run /sidenote-setup in omp and reload Sidenote in chrome://extensions."
+}
+
 configure_chrome_pwa_installed() {
   local app url
   for app in "$HOME/Applications/Chrome Apps.localized"/*.app; do

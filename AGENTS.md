@@ -318,6 +318,24 @@ dependencies, back up the local manifest and remove those entries before
 rerunning bootstrap. OMP resolves the whole manifest even when installing
 just one plugin.
 
+### Sidenote (macOS)
+
+`./install.sh` installs the Sidenote plugin over SSH. `setup-sidenote`
+automatically registers the native bridge using the enabled plugin.
+If installation fails, check `github-personal` SSH access and `omp plugin list`,
+then rerun `./install.sh`.
+
+Chrome requires a [manual unpacked install](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked).
+Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**,
+then press Command+Shift+G and select `~/.local/share/sidenote/companion/chrome`.
+On an article, open **Sidenote** → **Choose terminals** and save one or two
+terminals. Select **omp** and click **Open in** your chosen terminal.
+Only sessions launched from Chrome connect to Sidenote.
+
+After plugin updates, restart `omp`, run `/sidenote-setup` at the omp prompt
+and confirm. Click **Reload** on Sidenote in `chrome://extensions` and refresh
+the article.
+
 ## TDM (macOS)
 
 Run `./install.sh` on macOS to build and install TDM. The build requires the Xcode

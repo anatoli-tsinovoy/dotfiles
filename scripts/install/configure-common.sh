@@ -236,6 +236,9 @@ configure_setup_omp_plugins() {
     "ssh://git@github.com/anatoli-tsinovoy/omp-obsidian.git"
     "ssh://git@github.com/anatoli-tsinovoy/omp-notion.git"
   )
+  if [[ "${DOTFILES_TARGET:-}" == macos ]]; then
+    remote_plugins+=("git@github-personal:anatoli-tsinovoy/sidenote.git")
+  fi
   if ! command -v omp &>/dev/null; then
     configure_log_skip "oh-my-pi not available; skipping OMP plugins"
     return 0
