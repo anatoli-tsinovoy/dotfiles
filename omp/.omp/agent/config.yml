@@ -29,6 +29,12 @@ compaction:
   methodOrder:
     - remote
     - soft
+spotlight:
+  ranker: judge
+  experiment:
+    enabled: true
+    holdout: 0
+    scoreFree: 0
 lsp:
   formatOnWrite: true
   diagnosticsOnEdit: true
