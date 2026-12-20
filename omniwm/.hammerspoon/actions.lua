@@ -100,7 +100,11 @@ local function cycleOutput(direction)
       if device and device:setDefaultOutputDevice() then
         local current = hs.audiodevice.defaultOutputDevice()
         if current and current:uid() == candidate.uid then
-          showOutputAlert("Audio: " .. candidate.name)
+          if device:setDefaultEffectDevice() then
+            showOutputAlert("Audio: " .. candidate.name)
+          else
+            showOutputAlert("Audio: " .. candidate.name .. " (could not switch sound effects)")
+          end
           return
         end
       end
