@@ -1,6 +1,6 @@
 modelRoles:
   default: openai-codex/gpt-6.3-astra:medium
-  smol: openai-codex/gpt-6-luna:xhigh
+  smol: doubleai/deepseek-v4.1-1214-da:high
   slow: openai-codex/gpt-6.2-sol:xhigh
   designer: openai-codex/gpt-6.3-astra
   vision: openai-codex/gpt-6.2-sol
@@ -8,7 +8,7 @@ modelRoles:
   task: openai-codex/gpt-6.3-astra:low
   commit: openai-codex/gpt-6-luna:off
   tiny: openai-codex/gpt-6-luna:medium
-  advisor: doubleai/deepseek-v4.1-1017-da:high
+  advisor: doubleai/deepseek-v4.1-1214-da:high
   web: openai-codex/gpt-6-luna
   judge: openai-codex/gpt-6-luna-decisions
 seance:
@@ -35,6 +35,9 @@ spotlight:
     enabled: true
     holdout: 0
     scoreFree: 0
+  idleMethodOrder:
+    - shake
+  idleEnabled: false
 lsp:
   formatOnWrite: true
   diagnosticsOnEdit: true
@@ -86,8 +89,18 @@ tui:
   textSizing: false
 display:
   cacheMissMarker: true
-  showTokenUsage: true
-  showTurnTime: true
+  usage:
+    items:
+      - turn.time
+      - turn.tokens
+      - turn.cost
+      - request.stamp
+      - request.input
+      - request.output
+      - request.cache
+      - request.ttft
+      - request.rate
+      - request.delta
 terminal:
   showImages: true
 generate_image:
@@ -111,7 +124,7 @@ commands:
   enableClaudeProject: false
   enableOpencodeProject: false
 secrets:
-  enabled: true
+  enabled: on
 telemetry:
   otlpExportEnabled: false
 update:

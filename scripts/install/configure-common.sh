@@ -224,8 +224,20 @@ configure_setup_zsh_completions() {
   fi
 }
 
+configure_noninteractive_git() {
+  local ssh_command="${GIT_SSH_COMMAND:-}"
+  if [[ -z "$ssh_command" ]]; then
+    ssh_command=$(git config --get core.sshCommand) || ssh_command=
+    if [[ -z "$ssh_command" && -n "${GIT_SSH:-}" ]]; then
+      printf -v ssh_command '%q' "$GIT_SSH"
+    fi
+  fi
+
+  GIT_SSH_COMMAND="${ssh_command:-ssh} -o BatchMode=yes" GIT_TERMINAL_PROMPT=0 "$@"
+}
+
 configure_setup_omp_plugins() {
-  local plugin ssh_command
+  local plugin
   local -a remote_plugins=(
     "github:anatoli-tsinovoy/omp-seance"
     "github:anatoli-tsinovoy/omp-prompt-stash"
@@ -245,17 +257,8 @@ configure_setup_omp_plugins() {
   fi
 
   configure_log_info "Installing OMP plugins..."
-  ssh_command=${GIT_SSH_COMMAND:-}
-  if [[ -z "$ssh_command" ]]; then
-    ssh_command=$(git config --get core.sshCommand) || ssh_command=
-    if [[ -z "$ssh_command" && -n "${GIT_SSH:-}" ]]; then
-      ssh_command='"$GIT_SSH"'
-    fi
-  fi
-
   for plugin in "${remote_plugins[@]}"; do
-    if ! GIT_SSH_COMMAND="${ssh_command:-ssh} -o BatchMode=yes" GIT_TERMINAL_PROMPT=0 \
-      omp plugin install "$plugin"; then
+    if ! configure_noninteractive_git omp plugin install "$plugin"; then
       configure_log_warn "Could not install OMP plugin $plugin; continuing." >&2
     fi
   done
