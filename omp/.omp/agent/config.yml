@@ -10,7 +10,11 @@ modelRoles:
   tiny: openai-codex/gpt-6-luna:medium
   advisor: doubleai/deepseek-v4.1-1214-da:high
   web: openai-codex/gpt-6-luna
-  judge: openai-codex/gpt-6-luna-decisions
+  judge: doubleai/deepseek-v4.1-1214-da:medium
+retry:
+  fallbackChains:
+    doubleai/deepseek-v4.1-1214-da:
+      - openai-codex/gpt-6-luna
 seance:
   defaultModel: smol
 tier:
@@ -28,6 +32,7 @@ compaction:
   thresholdTokens: 229000
   methodOrder:
     - remote
+    - spotlight
     - soft
 spotlight:
   ranker: judge
