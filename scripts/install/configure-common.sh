@@ -293,7 +293,7 @@ configure_apply_tern_settings() {
 
 configure_stow_common() {
   configure_log_info "Stowing common dotfiles..."
-  configure_run_stow -t "$HOME" nvim git omp glow tmux
+  configure_run_stow -t "$HOME" nvim git omp claude glow tmux
   configure_setup_personal_github_ssh
 }
 

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://www.schemastore.org/claude-code-keybindings.json",
+  "bindings": [
+    {
+      "context": "Global",
+      "bindings": {
+        "ctrl+t": "chat:increaseEffort",
+        "ctrl+x t": "app:toggleTodos"
+      }
+    },
+    {
+      "context": "Chat",
+      "bindings": {
+        "ctrl+t": "chat:increaseEffort",
+        "ctrl+shift+t": "chat:decreaseEffort",
+        "ctrl+alt+s": "voice:pushToTalk",
+        "space": null
+      }
+    }
+  ]
+}

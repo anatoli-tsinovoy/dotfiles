@@ -24,6 +24,9 @@ omp/.omp/cache
 omp/.omp/debug/
 omp/.omp/logs
 omp/.omp/puppeteer
+omp/.omp/browser-profiles/
+omp/.omp/ghidra/
+omp/.omp/agent/ghidra-projects/
 omp/.omp/agent/omp-gdrive
 omp/.omp/agent/omp-slack
 omp/.omp/agent/omp-notion/
@@ -50,6 +53,15 @@ omp/.omp/agent/memories
 omp/.omp/agent/predict
 omp/.omp/agent/kimi-device-id
 omp/.omp/agent/secret-placeholder.key
+
+# Claude runtime state: only track shared settings and agent definitions.
+/claude/.claude/*
+!/claude/.claude/settings.json
+!/claude/.claude/keybindings.json
+!/claude/.claude/statusline.sh
+!/claude/.claude/agents/
+/claude/.claude/agents/*
+!/claude/.claude/agents/*.md
 
 # Sensitive
 private-macos
