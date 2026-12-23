@@ -1,19 +1,20 @@
 modelRoles:
   default: openai-codex/gpt-6.3-astra:medium
   smol: doubleai/deepseek-v4.1-1214-da:high
-  slow: openai-codex/gpt-6.2-sol:xhigh
+  slow: openai-codex/gpt-6.3-astra:xhigh
   designer: openai-codex/gpt-6.3-astra
-  vision: openai-codex/gpt-6.2-sol
+  vision: openai-codex/gpt-6.3-astra
   plan: openai-codex/gpt-6.3-astra:high
   task: openai-codex/gpt-6.3-astra:low
   commit: openai-codex/gpt-6-luna:off
   tiny: openai-codex/gpt-6-luna:medium
   advisor: doubleai/deepseek-v4.1-1214-da:high
   web: openai-codex/gpt-6-luna
-  judge: doubleai/deepseek-v4.1-1214-da:medium
+  judge: doubleai/deepseek-v4.1-1214-da:off
 retry:
   fallbackChains:
     judge:
+      - doubleai/deepseek-v4.1-1214-da:off
       - openai-codex/gpt-6-luna:off
     doubleai/deepseek-v4.1-1214-da:
       - openai-codex/gpt-6-luna
@@ -38,6 +39,7 @@ compaction:
     - soft
 spotlight:
   ranker: judge
+  timeoutMs: 10000
   experiment:
     enabled: true
     holdout: 0
@@ -138,3 +140,5 @@ update:
   auto: false
 title:
   refreshAfterPrompts: 3
+judgment:
+  attemptTimeoutMs: 10000
