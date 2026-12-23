@@ -13,6 +13,8 @@ modelRoles:
   judge: doubleai/deepseek-v4.1-1214-da:medium
 retry:
   fallbackChains:
+    judge:
+      - openai-codex/gpt-6-luna:off
     doubleai/deepseek-v4.1-1214-da:
       - openai-codex/gpt-6-luna
 seance:

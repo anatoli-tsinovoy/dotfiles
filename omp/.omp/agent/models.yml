@@ -1,6 +1,11 @@
 providers:
   openai:
     apiKey: "!cat $HOME/.omp/agent/keys/openai"
+  openai-codex:
+    modelOverrides:
+      gpt-6-luna:
+        compat:
+          reasoningDisableMode: none-effort
   amazon-bedrock:
     apiKey: "!cat $HOME/.omp/agent/keys/bedrock"
   bedrock-mantle:

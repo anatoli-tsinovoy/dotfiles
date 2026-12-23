@@ -3,19 +3,19 @@
 # Authenticate once in the shared/default agent store with:
 #   /login openai-codex
 modelRoles:
-  default: openai-codex/gpt-6.2-sol:medium
+  default: openai-codex/gpt-6.3-astra:medium
   smol: openai-codex/gpt-6-luna:xhigh
-  slow: openai-codex/gpt-6.2-sol:xhigh
-  designer: openai-codex/gpt-6.2-sol
-  vision: openai-codex/gpt-6.2-sol
-  plan: openai-codex/gpt-6.2-sol:high
+  slow: openai-codex/gpt-6.3-astra:xhigh
+  designer: openai-codex/gpt-6.3-astra
+  vision: openai-codex/gpt-6.3-astra
+  plan: openai-codex/gpt-6.3-astra:high
   task: openai-codex/gpt-6-luna:max
   commit: openai-codex/gpt-6-luna:low
   tiny: openai-codex/gpt-6-luna:medium
   advisor: openai-codex/gpt-6-luna:high
   # Uses Codex OAuth web search, overriding the regular API web role.
   web: openai-codex/gpt-6-luna
-  judge: openai-codex/gpt-6-luna
+  judge: openai-codex/gpt-6-luna:off
 
 # Codex shares the OpenAI tier family: no Flex support or paid Priority.
 tier:
