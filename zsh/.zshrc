@@ -232,7 +232,8 @@ export PLANNOTATOR_REMOTE=1
 export PLANNOTATOR_PORT=9999
 
 pomp() {
-  omp --config "$HOME/.omp/agent/personal.yml" "$@"
+  # A nonempty list of empty paths prevents OMP from loading .env defaults.
+  PI_CONFIG_FILES=: PI_MODELS_FILES=: omp --config "$HOME/.omp/agent/personal.yml" "$@"
 }
 
 # uv environment (if installed via install script)

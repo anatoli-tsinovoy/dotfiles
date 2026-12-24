@@ -248,9 +248,6 @@ configure_setup_omp_plugins() {
     "ssh://git@github.com/anatoli-tsinovoy/omp-obsidian.git"
     "ssh://git@github.com/anatoli-tsinovoy/omp-notion.git"
   )
-  if [[ "${DOTFILES_TARGET:-}" == macos ]]; then
-    remote_plugins+=("git@github-personal:anatoli-tsinovoy/sidenote.git")
-  fi
   if ! command -v omp &>/dev/null; then
     configure_log_skip "oh-my-pi not available; skipping OMP plugins"
     return 0
@@ -293,7 +290,13 @@ configure_apply_tern_settings() {
 
 configure_stow_common() {
   configure_log_info "Stowing common dotfiles..."
-  configure_run_stow -t "$HOME" nvim git omp claude glow tmux
+  configure_run_stow -t "$HOME" nvim git claude glow tmux
+  # Keep existing folded trees intact: they may contain live databases and keys.
+  if [[ "$HOME/.omp/agent" -ef "$DOTFILES_ROOT/omp/.omp/agent" ]]; then
+    configure_log_skip "Keeping existing folded OMP configuration"
+  else
+    configure_run_stow --no-folding -t "$HOME" omp
+  fi
   configure_setup_personal_github_ssh
 }
 

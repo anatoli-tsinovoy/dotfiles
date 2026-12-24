@@ -1,2 +1,3 @@
 ^config\.yml\.lock$
 ^/\.omp/plugins$
+^/\.omp/agent/(\.env|work\.yml|work-models\.yml)$

@@ -242,7 +242,17 @@ main() {
   if [[ -n "$machine" ]]; then args+=("$machine"); fi
   if [[ "$arch_upgraded" -eq 1 ]]; then args+=(--arch-upgraded); fi
   if [[ "$termux_upgraded" -eq 1 ]]; then args+=(--termux-upgraded); fi
-  exec "$interpreter" -E -S -B "$root/scripts/install/run.py" "${args[@]}"
+  "$interpreter" -E -S -B "$root/scripts/install/run.py" "${args[@]}" || return
+
+  # The optional checkout owns its own packages and links. Never forward --force.
+  local work="$HOME/dotfiles-work/install.sh"
+  if [[ -x "$work" ]]; then
+    if [[ "$plan" -eq 1 ]]; then
+      printf 'work: %s (optional, after public setup)\n' "$work"
+    else
+      "$work"
+    fi
+  fi
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

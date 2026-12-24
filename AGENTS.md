@@ -305,7 +305,7 @@ don't inherit a stale `SHELL=/bin/bash` from an existing desktop session.
 
 ## OMP plugins
 
-`scripts/install/configure-common.sh` holds the single list of OMP plugins.
+`scripts/install/configure-common.sh` lists the personal OMP plugins.
 If `omp` is on `PATH`, bootstrap attempts every plugin in that list. All
 installs are best effort: bootstrap warns on each failure and continues.
 Git runs noninteractively, so SSH sources need working SSH credentials and
@@ -318,23 +318,19 @@ dependencies, back up the local manifest and remove those entries before
 rerunning bootstrap. OMP resolves the whole manifest even when installing
 just one plugin.
 
-### Sidenote (macOS)
+### Optional work checkout
 
-`./install.sh` installs the Sidenote plugin over SSH. `setup-sidenote`
-automatically registers the native bridge using the enabled plugin.
-If installation fails, check `github-personal` SSH access and `omp plugin list`,
-then rerun `./install.sh`.
+If `~/dotfiles-work/install.sh` is executable, `./install.sh` runs it after
+successful setup. `--plan` reports the hook without invoking it; `--force`
+does not propagate. Only put a trusted checkout at this path. Personal
+machines need no work repository or credentials.
 
-Chrome requires a [manual unpacked install](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked).
-Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**,
-then press Command+Shift+G and select `~/.local/share/sidenote/companion/chrome`.
-On an article, open **Sidenote** → **Choose terminals** and save one or two
-terminals. Select **omp** and click **Open in** your chosen terminal.
-Only sessions launched from Chrome connect to Sidenote.
-
-After plugin updates, restart `omp`, run `/sidenote-setup` at the omp prompt
-and confirm. Click **Reload** on Sidenote in `chrome://extensions` and refresh
-the article.
+The separate checkout owns its packages, plugins, `~/.zshrc.work` and OMP
+overlays. OMP reads `PI_CONFIG_FILES` and `PI_MODELS_FILES` from its agent
+`.env`; `pomp` bypasses both lists. Edit work settings in the private checkout,
+not via global OMP saves. Neither installer merges YAML into the other checkout.
+New OMP installs use real directories. On existing folded installs, keep
+runtime data in place and exclude the private links from both Git and Stow.
 
 ## TDM (macOS)
 
