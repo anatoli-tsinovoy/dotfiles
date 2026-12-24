@@ -11,6 +11,15 @@ modelRoles:
   advisor: openai-codex/gpt-6-luna:high
   web: openai-codex/gpt-6-luna
   judge: openai-codex/gpt-6-luna:off
+enabledModels:
+  - openai-codex/*
+  - llama.cpp/*
+  - mlx-lm/*
+disabledProviders:
+  - openai
+  - amazon-bedrock
+  - bedrock-mantle
+  - bedrock-openai
 seance:
   defaultModel: smol
 tier:

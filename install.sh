@@ -244,14 +244,8 @@ main() {
   if [[ "$termux_upgraded" -eq 1 ]]; then args+=(--termux-upgraded); fi
   "$interpreter" -E -S -B "$root/scripts/install/run.py" "${args[@]}" || return
 
-  # The optional checkout owns its own packages and links. Never forward --force.
-  local work="$HOME/dotfiles-work/install.sh"
-  if [[ -x "$work" ]]; then
-    if [[ "$plan" -eq 1 ]]; then
-      printf 'work: %s (optional, after public setup)\n' "$work"
-    else
-      "$work"
-    fi
+  if [[ "$plan" -eq 0 ]]; then
+    printf 'If needed, run ~/dotfiles-work/install.sh for private work setup.\n'
   fi
 }
 

@@ -320,17 +320,20 @@ just one plugin.
 
 ### Optional work checkout
 
-If `~/dotfiles-work/install.sh` is executable, `./install.sh` runs it after
-successful setup. `--plan` reports the hook without invoking it; `--force`
-does not propagate. Only put a trusted checkout at this path. Personal
-machines need no work repository or credentials.
+After successful public setup, `./install.sh` always prints a reminder to run
+`~/dotfiles-work/install.sh` if private work setup is needed. The public
+installer never invokes or inspects the private installer; `--plan` remains
+non-mutating and does not run private setup. `--force` applies only to public
+setup.
 
-The separate checkout owns its packages, plugins, `~/.zshrc.work` and OMP
-overlays. OMP reads `PI_CONFIG_FILES` and `PI_MODELS_FILES` from its agent
-`.env`; `pomp` bypasses both lists. Edit work settings in the private checkout,
-not via global OMP saves. Neither installer merges YAML into the other checkout.
-New OMP installs use real directories. On existing folded installs, keep
-runtime data in place and exclude the private links from both Git and Stow.
+The separate checkout owns its packages, plugins, and `~/.zshrc.work`. The
+personal baseline OMP configuration is `config.yml`; private work settings
+belong in `config-work.yml` and `models-work.yml`, not the removed
+`personal.yml`. OMP reads `PI_CONFIG_FILES` and `PI_MODELS_FILES` from its agent
+`.env`; `pomp` bypasses both overlay lists. Edit work settings in the private
+checkout, not via global OMP saves. Neither installer merges YAML into the other
+checkout. New OMP installs use real directories. On existing folded installs,
+keep runtime data in place and exclude the private links from both Git and Stow.
 
 ## TDM (macOS)
 
