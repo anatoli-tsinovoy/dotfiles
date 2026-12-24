@@ -144,3 +144,4 @@ title:
   refreshAfterPrompts: 3
 judgment:
   attemptTimeoutMs: 10000
+steeringTarget: aside
