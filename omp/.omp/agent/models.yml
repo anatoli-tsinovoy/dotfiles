@@ -11,25 +11,6 @@ providers:
   bedrock-mantle:
     apiKey: "!cat $HOME/.omp/agent/keys/bedrock"
 
-  doubleai:
-    baseUrl: https://inference.aai-internal.com/v1
-    api: openai-completions
-    apiKey: "!cat $HOME/.omp/agent/keys/deepseek"
-    models:
-      - id: kimi-k3.1-pro
-        name: Kimi K3.1 Pro
-        contextWindow: 1000000
-      - id: deepseek-v4.1-1214-da
-        name: DeepSeek V4.1
-        thinking:
-          mode: effort
-          efforts: [minimal, low, medium, high, xhigh, max]
-          requiresEffort: false
-        compat:
-          thinkingFormat: openai
-          reasoningDisableMode: none-effort
-        contextWindow: 1000000
-
   mlx-lm:
     baseUrl: http://localhost:8080/v1
     api: openai-completions

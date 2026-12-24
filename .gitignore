@@ -6,6 +6,10 @@ termux/.termux/shell
 termux/.termux/.current-theme
 
 # omp user files (not tracked, user state)
+# Optional overlay links on machines with a folded ~/.omp directory
+omp/.omp/agent/.env
+omp/.omp/agent/config-work.yml
+omp/.omp/agent/models-work.yml
 omp/.omp/agent/config.yml.lock
 omp/.omp/agent/last-changelog-version
 omp/.omp/agent/codex-client-version.json

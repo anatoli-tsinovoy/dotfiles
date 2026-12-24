@@ -41,6 +41,10 @@ setopt hist_fcntl_lock hist_reduce_blanks
 # oh-my-zsh used to alias this; keep it after dropping omz.
 alias history='fc -il 1'
 
+# Define before Termux parses its startup hook. Empty strings reload .env defaults;
+# a colon is a nonempty path list with no entries.
+alias pomp='PI_CONFIG_FILES=: PI_MODELS_FILES=: omp'
+
 # Termux-specific config (must be before compinit for completions)
 is_termux() {
   [[ -n "${TERMUX_VERSION:-}" ]] || [[ "${PREFIX:-}" == *"com.termux"* ]]
@@ -226,14 +230,6 @@ if command -v opencode &>/dev/null; then
   export OMO_DISABLE_POSTHOG=1
   alias oc="opencode"
 fi
-
-# === oh-my-pi ===
-export PLANNOTATOR_REMOTE=1
-export PLANNOTATOR_PORT=9999
-
-pomp() {
-  omp --config "$HOME/.omp/agent/personal.yml" "$@"
-}
 
 # uv environment (if installed via install script)
 if [[ -f "$HOME/.local/bin/env" ]]; then

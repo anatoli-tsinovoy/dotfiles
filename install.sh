@@ -242,7 +242,11 @@ main() {
   if [[ -n "$machine" ]]; then args+=("$machine"); fi
   if [[ "$arch_upgraded" -eq 1 ]]; then args+=(--arch-upgraded); fi
   if [[ "$termux_upgraded" -eq 1 ]]; then args+=(--termux-upgraded); fi
-  exec "$interpreter" -E -S -B "$root/scripts/install/run.py" "${args[@]}"
+  "$interpreter" -E -S -B "$root/scripts/install/run.py" "${args[@]}" || return
+
+  if [[ "$plan" -eq 0 ]]; then
+    printf 'If needed, run ~/dotfiles-work/install.sh for private work setup.\n'
+  fi
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
