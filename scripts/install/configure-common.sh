@@ -245,7 +245,6 @@ configure_setup_omp_plugins() {
     "github:anatoli-tsinovoy/omp-slack"
     "github:anatoli-tsinovoy/omp-gdrive"
     "github:anatoli-tsinovoy/omp-phone"
-    "ssh://git@github.com/anatoli-tsinovoy/omp-obsidian.git"
     "ssh://git@github.com/anatoli-tsinovoy/omp-notion.git"
   )
   if ! command -v omp &>/dev/null; then
