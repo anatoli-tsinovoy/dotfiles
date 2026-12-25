@@ -112,6 +112,33 @@ See the [`omp` companion instructions](termux-omp/README.md) for its named-sessi
 
 The current dotfiles configuration already has `set -g set-clipboard on` and `set -g allow-passthrough on` in [`tmux/.tmux.conf`](../../tmux/.tmux.conf). The `native-termux-clipboard` dotfiles branch is not merged into the current `main` history, but the current checkout already has these settings and does not load the old private `terminal-clipboard` tmux proxy. That branch also contains unrelated changes; do not switch to it just to use this app or enable passthrough. Installing the APK first and opening a fresh native Termux session is the relevant activation order.
 
+## Managed Tern local host (opt-in)
+
+The regular dotfiles bootstrap does not install Tern. To install the fork's native Termux arm64 binary for managed local-host support, first install and authenticate GitHub CLI with read access to the private `anatoli-tsinovoy/tern` repository, then run this explicitly from native Termux:
+
+```sh
+pkg install gh jq curl openssl-tool tar gzip
+gh auth login --hostname github.com
+cd "$HOME/dotfiles"
+scripts/termux/install-tern-local-host.sh
+```
+
+The wrapper fetches the fork's unmodified `install.sh` through authenticated GitHub API access. That installer downloads only the Termux arm64 release and verifies the fork's signed manifest plus archive digest before installation. It installs under `~/.local/share/tern/build` and links `tern` into `$PREFIX/bin`; it leaves a pre-existing non-symlink `$PREFIX/bin/tern` untouched. Re-running the wrapper installs the current stable release in the same managed location. Tern's settings and session data remain in their normal locations; do not point `TERN_INSTALL_DIR` at a directory containing unrelated data. This is an explicit install, not part of `./install.sh`.
+
+Install the matching Android client from the fork's private releases. In Termux,
+enable `allow-external-apps=true` as for the companion below. In Tern, open
+**Hosts → This device** and grant Termux command access only to a trusted build:
+it allows running commands as your Termux user. Tern starts its own loopback
+listener; don't run `tern remote serve` on port 8376 at the same time.
+
+Use **Tern** to share into the local omp workspace or **New Tern tab** for a
+fresh tab. These are separate from **Share to OMP** and **Share to new OMP**.
+Install `omp` separately in Termux. Shared content is not executed or submitted.
+
+### Personal OMP phone access (opt-in)
+
+`omp-phone` is part of the personal OMP plugin setup when `omp` is available. To set it up manually, install the matching-signer accessibility Termux:API APK and the `termux-accessibility` CLI using the instructions below, then start a fresh OMP session. The plugin exposes `/phone`, which is **off by default for every session**; enable only the session you intend to use with `/phone on`, and use `/phone off` when done. Installing the APK or CLI does not enable Android's accessibility service. Enable **Termux:API** manually in Android **Settings → Accessibility** only if you choose to grant that sensitive access. Keep that service disabled when not using phone control.
+
 ## `omp` companion
 
 The separate `omp` companion requires the newer named-shell `RUN_COMMAND` API:
@@ -136,7 +163,7 @@ The fork's kitty.9 OSC 52 path sends clipboard text to Android's `ClipboardManag
 
 ## Termux:API accessibility fork
 
-This opt-in feature is separate from the Kitty graphics app. It pairs the [`accessibility` Termux:API app fork](https://github.com/anatoli-tsinovoy/termux-api/tree/accessibility) with the [`accessibility` CLI fork](https://github.com/anatoli-tsinovoy/termux-api-package/tree/accessibility). It does not change `./install.sh` or replace the existing `termux-api` package/CLI; the setup below adds only `termux-accessibility` under `~/.local/bin`.
+This opt-in feature is separate from the Kitty graphics app and is used by the personal OMP `omp-phone` plugin. It pairs the [`accessibility` Termux:API app fork](https://github.com/anatoli-tsinovoy/termux-api/tree/accessibility) with the [`accessibility` CLI fork](https://github.com/anatoli-tsinovoy/termux-api-package/tree/accessibility). It does not change `./install.sh` or replace the existing `termux-api` package/CLI; the setup below adds only `termux-accessibility` under `~/.local/bin`. Neither installing the APK nor installing the CLI enables the Android accessibility service; that is a separate manual, user-consented Android Settings action.
 
 The debug API APK uses the same public test key as the custom Termux app above, so it can update a Termux:API APK signed with that key. It cannot update an F-Droid-signed API APK. Termux and Termux:API must use matching signing keys; do not mix signing sources.
 
