@@ -173,13 +173,19 @@ details, and authentication behavior intact.
 
 `scripts/termux/open-in-neovim/` and `scripts/termux/termux-omp/` contain
 separate bundled APKs, sources, and build instructions; both are Stow-ignored.
-On native Termux ARM64, `./install.sh` also installs the private Tern host
-(signed fork release) and private `omp-android-arm64` CLI (verified release
-digest, mode `0755`) into `$PREFIX/bin`, before completions and plugins. GitHub
-CLI auth with Contents:read access to both private repositories is required:
-`pkg install gh` then `gh auth login`, or `GH_TOKEN` with that access. There is
-no sudo or silent fallback. The bootstrap still opens separate Android
-installers for **Open in Neovim** and **omp**; no new APK is auto-installed.
+`./install.sh` installs the private Tern host and OMP CLI on release-supported
+destinations. The available private assets cover macOS ARM64; Linux x86_64
+glibc on Debian, Ubuntu, Ubuntu-user, Fedora, Amazon Linux 2023, and Arch; and
+native Termux ARM64. Desktop commands go to `~/.local/bin`; Termux commands go
+to `$PREFIX/bin`. Tern uses its signed, version-tagged fork host installer;
+OMP uses its private raw release asset and verifies its release digest before
+installing it with mode `0755`. GitHub CLI auth with Contents:read access to
+both private repositories is required: on Termux, `pkg install gh` then
+`gh auth login`, or `GH_TOKEN` with that access. There is no upstream fallback
+for unsupported architectures. A non-symlink Tern CLI already at the managed
+path is backed up before replacement. The bootstrap still opens separate
+Android installers for **Open in Neovim** and **omp**; no new APK is
+auto-installed.
 The Termux core app is
 separate: bootstrap does not install or update it. The [custom Termux app
 runbook](scripts/termux/termux-app.md) covers the `kitty-graphics` app fork and
@@ -291,9 +297,9 @@ Without a terminal on stdin, missing apps are only reported. Add apps to the `ap
 
 ## Tern
 
-Tern is an invite-only download with no package-manager source, so the user installs it by hand
-(macOS: `Tern.app`, with `~/.local/bin/tern` linking to `Tern.app/Contents/MacOS/tern`; Linux:
-place the extracted binary at `~/.local/bin/tern` and run `tern register` if its launcher is missing).
+Tern is installed from the private fork on supported destinations as described
+above. The `apply-tern-settings` step runs on macOS and Linux only when `tern`
+is on PATH, and needs `jq`.
 The `apply-tern-settings` step runs on macOS and Linux only when `tern` is on PATH, and needs `jq`.
 On Arch it also sets Tern's shell to `/usr/bin/zsh`, so new tabs and splits
 don't inherit a stale `SHELL=/bin/bash` from an existing desktop session.
