@@ -107,33 +107,18 @@ cd "$HOME/dotfiles"
 ./install.sh
 ```
 
-On Termux, the installer installs `TermuxPkgfile` packages, stows common and Termux configuration (including tmux), sets zsh as the default shell when needed, handles shared-storage setup, and installs the separate Open in Neovim and `omp` helper APKs. It does not install this custom Termux core APK. Open a fresh Termux session after it completes; if tmux is already running, reload its configuration with the configured prefix-`R` binding (normally `Ctrl-b R`) or run `tmux source-file ~/.tmux.conf`.
-See the [`omp` companion instructions](termux-omp/README.md) for its named-session support, manual `omp` command requirement, share behavior, and signing/build details. In an interactive bootstrap, complete the Open in Neovim Android installer before the `omp` installer opens. A non-interactive bootstrap skips the `omp` installer; run `scripts/termux/install-termux-omp.sh` from an interactive Termux session later.
+On native Termux ARM64, `./install.sh` installs the private `anatoli-tsinovoy/tern` host from its signed fork release and the private `anatoli-tsinovoy/oh-my-pi` `omp-android-arm64` binary after digest verification, setting it executable (`0755`) in `$PREFIX/bin` before completions and plugins load. Authenticate GitHub CLI first with read access to both private repositories (`pkg install gh` then `gh auth login`, or set `GH_TOKEN` with Contents:read access to both). No sudo or silent fallback is used. The bootstrap still installs the separate Open in Neovim and `omp` companion APKs interactively; it does not auto-install any new APK or this custom Termux core APK. A non-interactive bootstrap skips the `omp` APK installer; run `scripts/termux/install-termux-omp.sh` interactively later. Open a fresh Termux session after it completes; if tmux is already running, reload its configuration with the configured prefix-`R` binding (normally `Ctrl-b R`) or run `tmux source-file ~/.tmux.conf`.
+The [`omp` companion instructions](termux-omp/README.md) cover named-session support, share behavior, and signing/build details.
 
 The current dotfiles configuration already has `set -g set-clipboard on` and `set -g allow-passthrough on` in [`tmux/.tmux.conf`](../../tmux/.tmux.conf). The `native-termux-clipboard` dotfiles branch is not merged into the current `main` history, but the current checkout already has these settings and does not load the old private `terminal-clipboard` tmux proxy. That branch also contains unrelated changes; do not switch to it just to use this app or enable passthrough. Installing the APK first and opening a fresh native Termux session is the relevant activation order.
 
-## Managed Tern local host (opt-in)
+## Managed Tern local host
 
-The regular dotfiles bootstrap does not install Tern. To install the fork's native Termux arm64 binary for managed local-host support, first install and authenticate GitHub CLI with read access to the private `anatoli-tsinovoy/tern` repository, then run this explicitly from native Termux:
+On native Termux ARM64, `./install.sh` installs the fork's private signed Tern host release as part of the normal package plan, before completions and plugins. GitHub CLI authentication with read access to `anatoli-tsinovoy/tern` and `anatoli-tsinovoy/oh-my-pi` is required; see the bootstrap notes above. The standalone `install-tern-local-host.sh` wrapper is being removed. This does not install an Android APK: install the matching client from the fork's private releases separately.
 
-```sh
-pkg install gh jq curl openssl-tool tar gzip
-gh auth login --hostname github.com
-cd "$HOME/dotfiles"
-scripts/termux/install-tern-local-host.sh
-```
+In Tern, open **Hosts → This device** and grant Termux command access only to a trusted build: it allows running commands as your Termux user. Tern starts its own loopback listener; don't run `tern remote serve` on port 8376 at the same time.
 
-The wrapper fetches the fork's unmodified `install.sh` through authenticated GitHub API access. That installer downloads only the Termux arm64 release and verifies the fork's signed manifest plus archive digest before installation. It installs under `~/.local/share/tern/build` and links `tern` into `$PREFIX/bin`; it leaves a pre-existing non-symlink `$PREFIX/bin/tern` untouched. Re-running the wrapper installs the current stable release in the same managed location. Tern's settings and session data remain in their normal locations; do not point `TERN_INSTALL_DIR` at a directory containing unrelated data. This is an explicit install, not part of `./install.sh`.
-
-Install the matching Android client from the fork's private releases. In Termux,
-enable `allow-external-apps=true` as for the companion below. In Tern, open
-**Hosts → This device** and grant Termux command access only to a trusted build:
-it allows running commands as your Termux user. Tern starts its own loopback
-listener; don't run `tern remote serve` on port 8376 at the same time.
-
-Use **Tern** to share into the local omp workspace or **New Tern tab** for a
-fresh tab. These are separate from **Share to OMP** and **Share to new OMP**.
-Install `omp` separately in Termux. Shared content is not executed or submitted.
+Use **Tern** to share into the local omp workspace or **New Tern tab** for a fresh tab. These are separate from **Share to OMP** and **Share to new OMP**. Shared content is not executed or submitted.
 
 ### Personal OMP phone access (opt-in)
 
@@ -145,9 +130,10 @@ The separate `omp` companion requires the newer named-shell `RUN_COMMAND` API:
 official Termux `v0.119.0-beta.1` or newer nightly/beta builds, or the verified
 `0.118.3-kitty.9` fork. Older versions are not guaranteed to support it. The
 app and its `RUN_COMMAND`/loopback share-import behavior are documented in the
-[`omp` README](termux-omp/README.md). Install the `omp` command yourself
-and ensure it is on Termux's `PATH`; the Android companion APK does not provide
-the CLI.
+[`omp` README](termux-omp/README.md). On native Termux ARM64, `./install.sh`
+installs the private `omp-android-arm64` CLI into `$PREFIX/bin` after verifying
+its release digest; the separate Android companion APK remains an interactive
+user install.
 
 ## Kitty graphics and clipboard limits
 

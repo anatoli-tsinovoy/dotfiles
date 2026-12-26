@@ -173,8 +173,14 @@ details, and authentication behavior intact.
 
 `scripts/termux/open-in-neovim/` and `scripts/termux/termux-omp/` contain
 separate bundled APKs, sources, and build instructions; both are Stow-ignored.
-On Termux, `./install.sh` stows the helpers and opens separate Android
-installers for **Open in Neovim** and **omp**. The Termux core app is
+On native Termux ARM64, `./install.sh` also installs the private Tern host
+(signed fork release) and private `omp-android-arm64` CLI (verified release
+digest, mode `0755`) into `$PREFIX/bin`, before completions and plugins. GitHub
+CLI auth with Contents:read access to both private repositories is required:
+`pkg install gh` then `gh auth login`, or `GH_TOKEN` with that access. There is
+no sudo or silent fallback. The bootstrap still opens separate Android
+installers for **Open in Neovim** and **omp**; no new APK is auto-installed.
+The Termux core app is
 separate: bootstrap does not install or update it. The [custom Termux app
 runbook](scripts/termux/termux-app.md) covers the `kitty-graphics` app fork and
 optional Termux:API accessibility forks; neither APK is installed by bootstrap.
@@ -227,9 +233,9 @@ and in the verified `0.118.3-kitty.9` fork. Older Termux versions are not
 guaranteed to support it. The app uses `RUN_COMMAND` to open/focus a named
 Termux session, `OMP Workspace`, running tmux session `pomp` on the dedicated
 `tmux -L termux-omp` socket. Its **New OMP session** shortcut requests a new
-shell-backed window. Install the Termux `tmux` package and `omp` command
-separately; bootstrap supplies tmux but does not install OMP. Do not attach this
-workspace through the default tmux socket.
+shell-backed window. Bootstrap supplies Termux `tmux` and, on native Termux ARM64, installs the
+private `omp-android-arm64` CLI. Do not attach this workspace through the
+default tmux socket.
 
 `Share to OMP` and `Share to new OMP` copy shared text or file paths to the
 Android clipboard and open the requested workspace mode; payloads are never
