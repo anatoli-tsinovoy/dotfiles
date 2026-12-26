@@ -46,6 +46,7 @@ zsh = [
 ]
 jq = [
   { on = ["macos"], via = "brew", formula = "jq" },
+  { on = ["termux"], via = "pkg", package = "jq" },
   { on = ["debian", "ubuntu"], via = "apt", package = "jq" },
   { on = ["ubuntu-user"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_jq_user", needs = ["prepare-local", "curl"] },
   { on = ["fedora"], via = "dnf", package = "jq" },
@@ -66,17 +67,31 @@ zip = [
   { on = ["arch"], via = "pacman", package = "zip" },
 ]
 tar = [
+  { on = ["macos", "ubuntu-user"], via = "system", executable = "tar" },
+  { on = ["debian", "ubuntu"], via = "apt", package = "tar" },
+  { on = ["termux"], via = "pkg", package = "tar" },
+  { on = ["fedora"], via = "dnf", package = "tar" },
   { on = ["amzn"], via = "dnf", package = "tar" },
-  { on = ["ubuntu-user"], via = "system", executable = "tar" },
+  { on = ["arch"], via = "pacman", package = "tar" },
 ]
 gzip = [
+  { on = ["macos", "ubuntu-user"], via = "system", executable = "gzip" },
+  { on = ["debian", "ubuntu"], via = "apt", package = "gzip" },
+  { on = ["termux"], via = "pkg", package = "gzip" },
+  { on = ["fedora"], via = "dnf", package = "gzip" },
   { on = ["amzn"], via = "dnf", package = "gzip" },
-  { on = ["ubuntu-user"], via = "system", executable = "gzip" },
+  { on = ["arch"], via = "pacman", package = "gzip" },
 ]
 
-# macOS and regular Linux installers.
+tern = [
+  { on = ["macos"], arch = ["arm64"], via = "shell-script", file = "scripts/install/package-steps.sh", function = "install_fork_tern", needs = ["prepare-local", "gh", "curl", "jq", "openssl-3", "tar", "gzip"] },
+  { on = ["debian", "ubuntu", "ubuntu-user", "fedora", "amzn", "arch"], arch = ["x86_64"], via = "shell-script", file = "scripts/install/package-steps.sh", function = "install_fork_tern", needs = ["prepare-local", "gh", "curl", "jq", "openssl-3", "tar", "gzip"] },
+  { on = ["termux"], arch = ["arm64"], via = "shell-script", file = "scripts/install/package-steps.sh", function = "install_fork_tern", needs = ["gh", "curl", "jq", "openssl-3", "tar", "gzip"] },
+]
 omp = [
-  { on = ["macos", "debian", "ubuntu", "ubuntu-user", "fedora", "amzn", "arch"], via = "shell-script", file = "scripts/install/package-steps.sh", function = "install_omp", needs = ["prepare-local", "curl"] },
+  { on = ["macos"], arch = ["arm64"], via = "shell-script", file = "scripts/install/package-steps.sh", function = "install_fork_omp", needs = ["prepare-local", "gh"] },
+  { on = ["debian", "ubuntu", "ubuntu-user", "fedora", "amzn", "arch"], arch = ["x86_64"], via = "shell-script", file = "scripts/install/package-steps.sh", function = "install_fork_omp", needs = ["prepare-local", "gh"] },
+  { on = ["termux"], arch = ["arm64"], via = "shell-script", file = "scripts/install/package-steps.sh", function = "install_fork_omp", needs = ["gh"] },
 ]
 clipssh = [
   { on = ["macos"], via = "shell-script", file = "scripts/install/package-steps.sh", function = "install_clipssh", needs = ["prepare-local", "curl"] },
@@ -230,8 +245,9 @@ kubectl = [{ on = ["macos"], via = "brew", formula = "kubernetes-cli" }]
 k9s = [{ on = ["macos"], via = "brew", formula = "derailed/k9s/k9s", trusted = true }]
 gh = [
   { on = ["macos"], via = "brew", formula = "gh" },
+  { on = ["termux"], via = "pkg", package = "gh" },
   { on = ["debian", "ubuntu"], via = "shell-script", file = "scripts/linux/install-binaries.sh", function = "install_gh", needs = ["curl"] },
-  { on = ["ubuntu-user"], via = "github", repo = "cli/cli", executable = "gh", asset = { arm64 = "gh_{version}_linux_arm64.tar.gz", x86_64 = "gh_{version}_linux_amd64.tar.gz" }, member = "{asset_stem}/bin/gh", needs = ["prepare-local"] },
+  { on = ["amzn", "ubuntu-user"], via = "github", repo = "cli/cli", executable = "gh", asset = { arm64 = "gh_{version}_linux_arm64.tar.gz", x86_64 = "gh_{version}_linux_amd64.tar.gz" }, member = "{asset_stem}/bin/gh", needs = ["prepare-local"] },
   { on = ["fedora"], via = "dnf", package = "gh" },
   { on = ["arch"], via = "pacman", package = "github-cli" },
 ]
@@ -305,6 +321,11 @@ automake = [
 ]
 openssl-3 = [
   { on = ["macos"], via = "brew", formula = "openssl@3" },
+  { on = ["debian", "ubuntu"], via = "apt", package = "openssl" },
+  { on = ["ubuntu-user"], via = "system", executable = "openssl" },
+  { on = ["termux"], via = "pkg", package = "openssl-tool" },
+  { on = ["fedora"], via = "dnf", package = "openssl" },
+  { on = ["amzn"], via = "dnf", package = "openssl" },
   { on = ["arch"], via = "pacman", package = "openssl" },
 ]
 readline = [
