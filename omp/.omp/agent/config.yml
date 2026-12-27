@@ -145,3 +145,5 @@ title:
 judgment:
   attemptTimeoutMs: 10000
 steeringTarget: aside
+extensionRenderers:
+  assistantText: true
