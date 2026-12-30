@@ -1,5 +1,13 @@
 @import "dotfiles-dark";
 
+/* Keep running work and its glow on the OMP accent. */
+:root {
+  --live: var(--omp-accent);
+  --tn-glow-near: var(--live);
+  --tn-glow-mid: var(--live);
+  --tn-glow-far: var(--live);
+}
+
 /* Tern's base.css draws every .ico at stroke-width 1.45, which renders heavy. */
 .ico {
   stroke-width: 1;
