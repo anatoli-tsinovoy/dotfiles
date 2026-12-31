@@ -2,7 +2,7 @@
 
 This runbook covers the `anatoli-tsinovoy/termux-app` `kitty-graphics` source branch. The core Termux Android app is separate from this repository's Termux bootstrap. [`./install.sh`](../../install.sh) installs Termux packages, stows dotfiles, configures the shell/storage, and installs the separate Open in Neovim and `omp` companion APKs; it does **not** install or update the Termux core app.
 
-For an ordinary Termux install, F-Droid remains the default. Switch to this custom build only if you want its experimental Kitty graphics/clipboard changes and accept the source-signature migration below.
+For an ordinary Termux install, use F-Droid. This custom build provides experimental Kitty graphics and clipboard support.
 
 ## Source and signatures
 
@@ -13,28 +13,7 @@ Use the source-build procedure below. The fork README's generic GitHub release/A
 
 The debug APK is signed with the public GitHub test key from `app/testkey_untrusted.jks`. It can update a Termux install signed with that same key, but **cannot update an F-Droid-signed install**. Android also requires Termux and its plugin apps (Termux:API, Boot, Float, Styling, Tasker, Widget) to use matching signing keys. Do not mix F-Droid plugin APKs with the test-key app, or vice versa.
 
-If switching from F-Droid, back up before uninstalling. Termux app uninstall removes its private data, including `$HOME` and `$PREFIX`; installing the custom APK over F-Droid will fail with a signature mismatch. Uninstall the F-Droid Termux app and every installed Termux plugin from Android Settings before installing a different signing source. If you need plugins afterward, install only matching-signature builds; this app build does not provide fork plugin APKs.
-
-### Back up before a source migration
-
-Run this inside the existing Termux app. Approve the storage permission prompt. The archives are written to Android shared storage under `Download`, **outside Termux's private app storage**, so they survive uninstall. Check that both archives were created and copy them to another safe location before uninstalling; they contain private files such as SSH keys and package data.
-
-```sh
-(
-  set -eu
-  : "${PREFIX:?Run this command inside Termux}"
-  termux-setup-storage
-  backup_dir="$HOME/storage/shared/Download/termux-backup-$(date +%Y%m%d-%H%M%S)"
-  mkdir -p "$backup_dir"
-  tar -czf "$backup_dir/home.tar.gz" -C "$HOME" .
-  tar -czf "$backup_dir/prefix.tar.gz" -C "$PREFIX" .
-  tar -tzf "$backup_dir/home.tar.gz" >/dev/null
-  tar -tzf "$backup_dir/prefix.tar.gz" >/dev/null
-  printf 'Verified backup archives in: %s\n' "$backup_dir"
-)
-```
-
-These archives preserve files from both Termux home and the package prefix; they do not preserve Android app-private state, permissions, or plugin installation/signatures. Treat them as recovery material, not a guaranteed app migration: after installing a different source, review what to restore, and expect to reinstall packages or repair configuration. In particular, do not blindly overlay an old `$PREFIX` onto a new bootstrap and assume every package will work.
+The test key is public, not a private publisher identity. Only install builds from source you trust.
 
 ## Fetch and build
 
@@ -74,19 +53,11 @@ app/build/outputs/apk/debug/termux-app_apt-android-7-debug_universal.apk
 
 ## Install or update
 
-With USB debugging enabled and the device authorized, use `adb install -r` only when the installed Termux app has the same test-key signature. This updates the existing app without first uninstalling it:
+With USB debugging enabled and the device authorized, run the following on the build host. For an update, the installed app must have the same test-key signature.
 
 ```sh
 cd "$HOME/termux-app"
 adb install -r app/build/outputs/apk/debug/termux-app_apt-android-7-debug_universal.apk
-```
-
-A signature mismatch is not fixed by `-r`; do not uninstall before the backup and plugin checks above. For a source migration, uninstall all old-source Termux/plugin apps first, then perform a plain initial install of the built APK and install only matching-signature plugins if needed. The test key is public, not a private publisher identity; only install builds from source you trust.
-
-For that initial install, run on the authorized ADB host:
-
-```sh
-adb install app/build/outputs/apk/debug/termux-app_apt-android-7-debug_universal.apk
 ```
 
 ## Apply the dotfiles configuration
@@ -100,7 +71,7 @@ pkg install git
 git clone https://github.com/anatoli-tsinovoy/dotfiles.git "$HOME/dotfiles"
 ```
 
-Keep an existing/restored checkout rather than cloning over it. Then run:
+From your dotfiles checkout, run:
 
 ```sh
 cd "$HOME/dotfiles"
@@ -110,21 +81,32 @@ cd "$HOME/dotfiles"
 On native Termux ARM64, `./install.sh` installs the private `anatoli-tsinovoy/tern` host from its signed fork release and the private `anatoli-tsinovoy/oh-my-pi` `omp-android-arm64` binary after digest verification, setting it executable (`0755`) in `$PREFIX/bin` before completions and plugins load. Authenticate GitHub CLI first with read access to both private repositories (`pkg install gh` then `gh auth login`, or set `GH_TOKEN` with Contents:read access to both). No sudo or silent fallback is used. The bootstrap still installs the separate Open in Neovim and `omp` companion APKs interactively; it does not auto-install any new APK or this custom Termux core APK. A non-interactive bootstrap skips the `omp` APK installer; run `scripts/termux/install-termux-omp.sh` interactively later. Open a fresh Termux session after it completes; if tmux is already running, reload its configuration with the configured prefix-`R` binding (normally `Ctrl-b R`) or run `tmux source-file ~/.tmux.conf`.
 The [`omp` companion instructions](termux-omp/README.md) cover named-session support, share behavior, and signing/build details.
 
-The current dotfiles configuration already has `set -g set-clipboard on` and `set -g allow-passthrough on` in [`tmux/.tmux.conf`](../../tmux/.tmux.conf). The `native-termux-clipboard` dotfiles branch is not merged into the current `main` history, but the current checkout already has these settings and does not load the old private `terminal-clipboard` tmux proxy. That branch also contains unrelated changes; do not switch to it just to use this app or enable passthrough. Installing the APK first and opening a fresh native Termux session is the relevant activation order.
+[`tmux/.tmux.conf`](../../tmux/.tmux.conf) enables clipboard access and passthrough with `set -g set-clipboard on` and `set -g allow-passthrough on`.
 
 ## Managed Tern local host
 
-On native Termux ARM64, `./install.sh` installs the fork's private signed Tern host release as part of the normal package plan, before completions and plugins. GitHub CLI authentication with read access to `anatoli-tsinovoy/tern` and `anatoli-tsinovoy/oh-my-pi` is required; see the bootstrap notes above. The standalone `install-tern-local-host.sh` wrapper is being removed. This does not install an Android APK: install the matching client from the fork's private releases separately.
+On native Termux ARM64, `./install.sh` installs the fork's private signed Tern host release before completions and plugins. See the bootstrap notes above for GitHub CLI authentication. Install the matching Android client separately from the fork's private releases.
 
 In Tern, open **Hosts → This device** and grant Termux command access only to a trusted build: it allows running commands as your Termux user. Tern starts its own loopback listener; don't run `tern remote serve` on port 8376 at the same time.
 
 Use **Tern** to share into the local omp workspace or **New Tern tab** for a fresh tab. These are separate from **Share to OMP** and **Share to new OMP**. Shared content is not executed or submitted.
 
-### Personal OMP phone access (opt-in)
+## OMP phone control (opt-in)
 
-The personal OMP fork includes `/phone` support. Follow the [Termux:API accessibility instructions](#termuxapi-accessibility-fork) below to install the matching-signer Termux:API APK and the `termux-accessibility` CLI, then start a fresh OMP session.
+The Android OMP fork has built-in phone control. `/phone` is an alias for
+`/computer`. Both operate on the **physical phone screen (display 0)**.
+No virtual display, Shizuku, or adapter app is required.
 
-Phone control is **off by default for every session**. Use `/phone on` only in the session you intend to use and `/phone off` when done. Installing the APK or CLI does not enable Android's accessibility service. Enable **Termux:API** manually in Android **Settings → Accessibility** only if you choose to grant that sensitive access. Keep that service disabled when not using phone control.
+1. Follow the [Termux:API accessibility instructions](#termuxapi-accessibility-fork)
+   to install the matching-signer APK and `termux-accessibility` CLI and manually
+   enable the service in Android Settings.
+2. Start OMP locally in Termux. Control is **off by default in each session**.
+   Use `/phone on` or `/computer on` in the session that should control the phone.
+   Avoid touching the screen during gestures. For inspection without input,
+   set `computer.takeover: refuse`.
+3. Use `/phone off` or `/computer off` when done. This does not revoke Android's
+   accessibility grant. Disable **Termux:API** in **Settings → Accessibility**
+   when you no longer need it.
 
 ## `omp` companion
 
@@ -147,11 +129,11 @@ timg -pk image.jpg
 
 Supported actions/data include transmit, transmit-and-display, display, query, and delete with PNG, raw RGB, or raw RGBA data, including chunked transfers and common placement/cropping operations. File, temporary-file, and shared-memory transmission, zlib compression, animation, composition, arbitrary placeholder-addressed placement, z-index, and pixel offsets are not supported.
 
-The fork's kitty.9 OSC 52 path sends clipboard text to Android's `ClipboardManager`; the README says the old private tmux clipboard workaround is no longer needed. Android's own clipboard transaction limits still apply. This app-level Kitty clipboard path is separate from the `termux-clipboard-set`/`termux-clipboard-get` shell commands, which still require the matching Termux:API companion app.
+The fork's kitty.9 OSC 52 path sends clipboard text to Android's `ClipboardManager`. Android's clipboard transaction limits apply. The `termux-clipboard-set` and `termux-clipboard-get` shell commands require the matching Termux:API companion app.
 
 ## Termux:API accessibility fork
 
-This opt-in feature is separate from the Kitty graphics app. It pairs the [`accessibility` Termux:API app fork](https://github.com/anatoli-tsinovoy/termux-api/tree/accessibility) with the [`accessibility` CLI fork](https://github.com/anatoli-tsinovoy/termux-api-package/tree/accessibility). It does not change `./install.sh` or replace the existing `termux-api` package/CLI; the setup below adds only `termux-accessibility` under `~/.local/bin`. Neither installing the APK nor installing the CLI enables the Android accessibility service; that is a separate manual, user-consented Android Settings action.
+OMP phone control uses the [`accessibility` Termux:API app fork](https://github.com/anatoli-tsinovoy/termux-api/tree/accessibility) and the [`accessibility` CLI fork](https://github.com/anatoli-tsinovoy/termux-api-package/tree/accessibility). This setup is separate from Kitty graphics and `./install.sh`. It adds only `termux-accessibility` under `~/.local/bin` and leaves the `termux-api` package intact. Neither install enables the Android accessibility service.
 
 The debug API APK uses the same public test key as the custom Termux app above, so it can update a Termux:API APK signed with that key. It cannot update an F-Droid-signed API APK. Termux and Termux:API must use matching signing keys; do not mix signing sources.
 
