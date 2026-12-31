@@ -155,6 +155,38 @@ alias bat="bat --color=always"
 alias -g -- --help='--help 2>&1 | bat --language=help --style=plain'
 export MANPAGER="sh -c 'sed -u -e \"s/\\x1B\[[0-9;]*m//g; s/.\\x08//g\" | bat -p -lman'"
 
+# **<Tab> path completion: respect ignore files until Ctrl-G is pressed.
+if (( $+commands[fd] )); then
+  typeset -ga _fzf_fd_args=(--hidden --follow --exclude .git)
+
+  _fzf_compgen_path() {
+    if [[ $1 == . ]]; then
+      command fd "${_fzf_fd_args[@]}" --strip-cwd-prefix
+    else
+      command fd "${_fzf_fd_args[@]}" -- . "$1"
+    fi
+  }
+
+  _fzf_comprun() {
+    shift # command being completed
+    # fzf's zsh completion supplies compgen and dir in the calling scope.
+    if [[ ${compgen-} == _fzf_compgen_path ]]; then
+      local -x FZF_FD_ROOT="$dir"
+      local scan="${_fzf_fd_args[*]}"
+      if [[ $dir == . ]]; then
+        scan+=' --strip-cwd-prefix'
+      else
+        scan+=' -- . "$FZF_FD_ROOT"'
+      fi
+      local -x FZF_FD_ALL="change-prompt(All> )+reload(fd --no-ignore $scan)"
+      local -x FZF_FD_FILTERED="change-prompt(Paths> )+reload(fd $scan)"
+      set -- "$@" --prompt='Paths> ' --header='Ctrl-G: toggle ignored files' \
+        --bind='ctrl-g:transform:if [ "$FZF_PROMPT" = "All> " ]; then echo "$FZF_FD_FILTERED"; else echo "$FZF_FD_ALL"; fi'
+    fi
+    command fzf "$@"
+  }
+fi
+
 # fzf with bat preview
 alias fzf='fzf --preview-window=right:60%:wrap --preview "bat --color=always --style=numbers {} 2>/dev/null || printf %s "{}" | bat --color=always --wrap=auto -l zsh -p"'
 # Cross-platform system clipboard helpers.
