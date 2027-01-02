@@ -91,6 +91,32 @@ In Tern, open **Hosts → This device** and grant Termux command access only to 
 
 Use **Tern** to share into the local omp workspace or **New Tern tab** for a fresh tab. These are separate from **Share to OMP** and **Share to new OMP**. Shared content is not executed or submitted.
 
+### Disable Android child-process trimming (optional)
+
+Android can count Tern, shells and omp workers toward its shared limit of 32
+“phantom” processes even while Termux runs a foreground service. If several
+panes disconnect together, consider disabling this limit **device-wide**.
+This lets other apps keep more child processes too. It does not prevent
+low-memory kills. Leave **Background process limit** at **Standard limit**.
+
+From an authorized ADB host, use the phone's serial from `adb devices -l`.
+Record the first value for rollback; the last command should print `false`.
+
+```sh
+adb devices -l
+serial='PHONE_SERIAL'  # Replace with the phone's serial or IP:port
+key=settings_enable_monitor_phantom_procs
+adb -s "$serial" shell settings get global "$key"
+adb -s "$serial" shell settings put global "$key" false
+adb -s "$serial" shell settings get global "$key"
+```
+
+The override normally survives reboots. `max_phantom_processes` can still
+show `32`: the override disables enforcement, not the configured limit.
+To undo it, run `adb -s "$serial" shell settings delete global "$key"` if the
+original value was `null`; otherwise restore it with `put` instead of `delete`.
+Turn off wireless debugging if you enabled it just for setup.
+
 ## OMP phone control (opt-in)
 
 The Android OMP fork has built-in phone control. `/phone` is an alias for
